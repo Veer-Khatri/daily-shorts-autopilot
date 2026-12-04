@@ -1,0 +1,33 @@
+# Daily Shorts Autopilot Configuration
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  target_duration_seconds: 40
+  min_scenes: 5
+  max_scenes: 7
+  music_volume_db: -22
+
+captions:
+  words_per_chunk: 3
+  font_name: "DejaVu Sans"
+  font_size: 74
+  primary_color: "&H00FFFFFF"     # Crisp white (ASS BGR)
+  highlight_color: "&H0000D7FF"   # Gold/Yellow active word (ASS BGR)
+  outline_color: "&H00000000"     # Black outline
+  outline_width: 5
+  shadow_depth: 3
+  margin_bottom: 430              # Safe zone above Shorts/Reels UI
+
+content:
+  default_niche: "Mind-blowing facts about science, space, psychology, and hidden history"
+  language: "English"
+  voice: "en-US-AndrewMultilingualNeural"
+  voice_rate: "+5%"
+
+paths:
+  output_dir: "output"
+  temp_dir: "tmp"
+  history_file: "data/history.json"
+  music_dir: "assets/music"

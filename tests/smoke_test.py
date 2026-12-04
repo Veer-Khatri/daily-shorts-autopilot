@@ -1,0 +1,99 @@
+"""End-to-end local smoke test (no paid or external API keys required)."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from src.captions import generate_ass_subtitles
+from src.config import load_config
+from src.publishers import instagram, youtube  # noqa: F401
+from src.script_gen import Scene, VideoScript  # noqa: F401
+from src.tts import synthesize_voiceover
+from src.video_builder import build_short_video, resolve_ffmpeg
+
+
+def _make_synthetic_clip(ffmpeg: str, dest: Path, color: str, duration: float = 4.0) -> None:
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        f"color=c={color}:s=720x1280:r=30:d={duration}",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        str(dest),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"Failed creating synthetic clip: {proc.stderr}")
+
+
+def main() -> None:
+    cfg = load_config()
+    ffmpeg = resolve_ffmpeg()
+    print(f"Resolved FFmpeg: {ffmpeg}")
+
+    scenes = [
+        Scene(narration="Did you know octopuses actually have three hearts?", pexels_query="octopus ocean"),
+        Scene(narration="Two pump blood to the gills, while the third pumps to the body.", pexels_query="deep sea"),
+        Scene(narration="Even stranger, that third heart stops beating when they swim.", pexels_query="coral reef"),
+    ]
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        audio_path = tmp / "voice.mp3"
+        tts_res = synthesize_voiceover(scenes, audio_path, voice=cfg.tts_voice, rate=cfg.tts_rate)
+        print(
+            f"TTS OK: duration={tts_res.total_duration:.2f}s, "
+            f"words={len(tts_res.words)}, scenes={len(tts_res.scene_timings)}"
+        )
+        assert audio_path.stat().st_size > 1000
+        assert len(tts_res.words) >= 15
+
+        ass_path = tmp / "captions.ass"
+        generate_ass_subtitles(tts_res.words, ass_path, caption_cfg=cfg.raw.get("captions", {}))
+        assert ass_path.exists() and "Dialogue:" in ass_path.read_text(encoding="utf-8")
+        print("ASS captions OK")
+
+        clips = []
+        for idx, color in enumerate(["0x1a2a44", "0x2a1a44", "0x1a443a"]):
+            c = tmp / f"clip_{idx}.mp4"
+            _make_synthetic_clip(ffmpeg, c, color)
+            clips.append(c)
+
+        out_mp4 = tmp / "final_short.mp4"
+        build_short_video(
+            clip_paths=clips,
+            scene_timings=tts_res.scene_timings,
+            voiceover_path=audio_path,
+            subtitles_ass=ass_path,
+            output_mp4=out_mp4,
+            temp_dir=tmp / "build",
+            music_dir=cfg.music_dir,
+            video_cfg=cfg.raw.get("video", {}),
+        )
+        size_kb = out_mp4.stat().st_size / 1024
+        print(f"Final MP4 built OK: {out_mp4.name} ({size_kb:.1f} KB)")
+        assert size_kb > 20
+
+        # Inspect output stream info with ffmpeg -i
+        probe = subprocess.run([ffmpeg, "-i", str(out_mp4)], capture_output=True, text=True)
+        info = probe.stderr
+        assert "1080x1920" in info, f"Expected 1080x1920 in output:\n{info}"
+        assert "Audio: aac" in info, f"Expected AAC audio in output:\n{info}"
+        print("Stream verification OK (1080x1920 H.264 + AAC)")
+
+    # Keep workspace clean
+    if cfg.temp_dir.exists():
+        shutil.rmtree(cfg.temp_dir, ignore_errors=True)
+        cfg.temp_dir.mkdir(parents=True, exist_ok=True)
+
+
+if __name__ == "__main__":
+    main()

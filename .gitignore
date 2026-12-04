@@ -1,0 +1,14 @@
+.env
+tmp/
+output/
+__pycache__/
+*.pyc
+.venv/
+venv/
+client_secret*.json
+token.json
+*.mp4
+*.mp3
+*.ass
+*.srt
+!assets/music/.gitkeep

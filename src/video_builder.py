@@ -1,0 +1,190 @@
+"""FFmpeg-based vertical short video assembly pipeline."""
+
+from __future__ import annotations
+
+import logging
+import random
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from src.tts import SceneTiming
+
+logger = logging.getLogger(__name__)
+
+
+def resolve_ffmpeg() -> str:
+    """Locate system ffmpeg or fall back to imageio-ffmpeg's bundled binary."""
+    system_ffmpeg = shutil.which("ffmpeg")
+    if system_ffmpeg:
+        return system_ffmpeg
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception as exc:
+        raise RuntimeError(
+            "FFmpeg not found on PATH and imageio-ffmpeg fallback failed. "
+            "Install ffmpeg or run `pip install imageio-ffmpeg`."
+        ) from exc
+
+
+def _run_ffmpeg(cmd: list[str]) -> None:
+    logger.debug("Running FFmpeg: %s", " ".join(cmd))
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"FFmpeg failed (code {proc.returncode}):\n{proc.stderr[-2000:]}")
+
+
+def _escape_ffmpeg_filter_path(path: Path) -> str:
+    """Escape path for FFmpeg's ass= filter on both Windows and Linux."""
+    s = path.resolve().as_posix()
+    # Escape colons (Windows drive letter) and single quotes
+    s = s.replace(":", "\\:").replace("'", "\\'")
+    return s
+
+
+def _pick_music_track(music_dir: Path) -> Path | None:
+    if not music_dir.exists():
+        return None
+    tracks = [p for p in music_dir.iterdir() if p.suffix.lower() in {".mp3", ".wav", ".m4a"}]
+    return random.choice(tracks) if tracks else None
+
+
+def build_short_video(
+    clip_paths: list[Path],
+    scene_timings: list[SceneTiming],
+    voiceover_path: Path,
+    subtitles_ass: Path,
+    output_mp4: Path,
+    temp_dir: Path,
+    music_dir: Path,
+    video_cfg: dict[str, Any] | None = None,
+) -> Path:
+    """Assemble normalized clips, audio, music, and burned-in captions into 9:16 MP4."""
+    if len(clip_paths) != len(scene_timings):
+        raise ValueError("clip_paths and scene_timings lengths must match.")
+
+    cfg = video_cfg or {}
+    width = int(cfg.get("width", 1080))
+    height = int(cfg.get("height", 1920))
+    fps = int(cfg.get("fps", 30))
+    music_vol_db = float(cfg.get("music_volume_db", -22))
+
+    ffmpeg = resolve_ffmpeg()
+    seg_dir = temp_dir / "segments"
+    seg_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. Normalize each clip to exact scene duration, 1080x1920, 30fps, slightly darkened for caption contrast
+    segment_paths: list[Path] = []
+    vf_norm = (
+        f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"crop={width}:{height},setsar=1,fps={fps},"
+        "eq=brightness=-0.04:contrast=1.06,format=yuv420p"
+    )
+    for idx, (clip, timing) in enumerate(zip(clip_paths, scene_timings)):
+        seg_out = seg_dir / f"seg_{idx:02d}.mp4"
+        cmd = [
+            ffmpeg,
+            "-y",
+            "-stream_loop",
+            "-1",
+            "-i",
+            str(clip),
+            "-t",
+            f"{timing.duration:.3f}",
+            "-an",
+            "-vf",
+            vf_norm,
+            "-c:v",
+            "libx264",
+            "-preset",
+            "fast",
+            "-crf",
+            "18",
+            str(seg_out),
+        ]
+        _run_ffmpeg(cmd)
+        segment_paths.append(seg_out)
+
+    # 2. Concatenate video segments losslessly into silent visual track
+    concat_list = seg_dir / "concat.txt"
+    concat_list.write_text(
+        "\n".join(f"file '{p.resolve().as_posix()}'" for p in segment_paths) + "\n",
+        encoding="utf-8",
+    )
+    visual_track = temp_dir / "visual_concat.mp4"
+    _run_ffmpeg(
+        [
+            ffmpeg,
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_list),
+            "-c",
+            "copy",
+            str(visual_track),
+        ]
+    )
+
+    # 3. Mix voiceover + optional background music, burn ASS captions, encode final deliverable MP4
+    total_duration = scene_timings[-1].end
+    music_track = _pick_music_track(music_dir)
+    ass_escaped = _escape_ffmpeg_filter_path(subtitles_ass)
+
+    cmd_final = [ffmpeg, "-y", "-i", str(visual_track), "-i", str(voiceover_path)]
+    if music_track:
+        logger.info("Mixing background music: %s", music_track.name)
+        cmd_final.extend(["-stream_loop", "-1", "-i", str(music_track)])
+        fade_start = max(0.0, total_duration - 1.5)
+        filter_complex = (
+            f"[0:v]ass='{ass_escaped}'[vout];"
+            f"[1:a]dynaudnorm=f=150:g=15[voice];"
+            f"[2:a]volume={music_vol_db}dB,afade=t=out:st={fade_start:.2f}:d=1.5[bgm];"
+            "[voice][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]"
+        )
+        map_audio = "[aout]"
+    else:
+        filter_complex = (
+            f"[0:v]ass='{ass_escaped}'[vout];"
+            "[1:a]dynaudnorm=f=150:g=15[aout]"
+        )
+        map_audio = "[aout]"
+
+    cmd_final.extend(
+        [
+            "-filter_complex",
+            filter_complex,
+            "-map",
+            "[vout]",
+            "-map",
+            map_audio,
+            "-t",
+            f"{total_duration:.3f}",
+            "-c:v",
+            "libx264",
+            "-profile:v",
+            "high",
+            "-pix_fmt",
+            "yuv420p",
+            "-preset",
+            "medium",
+            "-crf",
+            "20",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-ar",
+            "44100",
+            "-movflags",
+            "+faststart",
+            str(output_mp4),
+        ]
+    )
+    _run_ffmpeg(cmd_final)
+    return output_mp4

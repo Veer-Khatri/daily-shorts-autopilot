@@ -1,0 +1,144 @@
+"""Main daily automation entrypoint for generating and publishing short videos."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import shutil
+from datetime import datetime, timezone
+from pathlib import Path
+
+from src.captions import generate_ass_subtitles
+from src.config import load_config
+from src.media import fetch_scene_clips
+from src.publishers.instagram import publish_instagram_reel
+from src.publishers.youtube import upload_youtube_short
+from src.script_gen import generate_script, load_recent_topics, record_topic
+from src.tts import synthesize_voiceover
+from src.video_builder import build_short_video
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+logger = logging.getLogger("daily_shorts")
+
+
+def run_pipeline(skip_publish: bool = False, keep_temp: bool = False) -> Path:
+    """Run the full end-to-end daily short video generation and publishing pipeline."""
+    cfg = load_config()
+    video_cfg = cfg.raw.get("video", {})
+    caption_cfg = cfg.raw.get("captions", {})
+
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    run_temp = cfg.temp_dir / run_id
+    run_temp.mkdir(parents=True, exist_ok=True)
+
+    try:
+        # 1. Generate unique script
+        recent_topics = load_recent_topics(cfg.history_file)
+        script = generate_script(
+            api_key=cfg.gemini_api_key,
+            niche=cfg.niche,
+            recent_topics=recent_topics,
+            model=cfg.gemini_model,
+            min_scenes=int(video_cfg.get("min_scenes", 5)),
+            max_scenes=int(video_cfg.get("max_scenes", 7)),
+        )
+        logger.info("Generated topic: %s | Title: %s", script.topic_key, script.title)
+
+        # 2. Synthesize neural voiceover + word timings
+        voiceover_path = run_temp / "voiceover.mp3"
+        tts_result = synthesize_voiceover(
+            scenes=script.scenes,
+            output_audio=voiceover_path,
+            voice=cfg.tts_voice,
+            rate=cfg.tts_rate,
+        )
+        logger.info(
+            "Voiceover ready: %.2fs (%d words, %d scenes)",
+            tts_result.total_duration,
+            len(tts_result.words),
+            len(tts_result.scene_timings),
+        )
+
+        # 3. Download unique HD stock B-roll per scene
+        clip_paths = fetch_scene_clips(
+            api_key=cfg.pexels_api_key,
+            scenes=script.scenes,
+            temp_dir=run_temp,
+        )
+
+        # 4. Generate animated Hormozi-style ASS captions
+        ass_path = run_temp / "captions.ass"
+        generate_ass_subtitles(
+            words=tts_result.words,
+            output_ass=ass_path,
+            video_width=int(video_cfg.get("width", 1080)),
+            video_height=int(video_cfg.get("height", 1920)),
+            caption_cfg=caption_cfg,
+        )
+
+        # 5. Assemble final 9:16 MP4
+        output_mp4 = cfg.output_dir / f"short_{run_id}.mp4"
+        build_short_video(
+            clip_paths=clip_paths,
+            scene_timings=tts_result.scene_timings,
+            voiceover_path=tts_result.audio_path,
+            subtitles_ass=ass_path,
+            output_mp4=output_mp4,
+            temp_dir=run_temp,
+            music_dir=cfg.music_dir,
+            video_cfg=video_cfg,
+        )
+        logger.info("Final video built: %s", output_mp4)
+
+        # 6. Publish to enabled platforms
+        published: dict[str, str] = {}
+        if not skip_publish:
+            if cfg.enable_youtube:
+                yt_url = upload_youtube_short(
+                    video_path=output_mp4,
+                    title=script.title,
+                    description=script.youtube_description,
+                    client_id=cfg.youtube_client_id,
+                    client_secret=cfg.youtube_client_secret,
+                    refresh_token=cfg.youtube_refresh_token,
+                    privacy_status=cfg.youtube_privacy_status,
+                )
+                published["youtube"] = yt_url
+            else:
+                logger.info("YouTube upload skipped (ENABLE_YOUTUBE != true).")
+
+            if cfg.enable_instagram:
+                ig_id = publish_instagram_reel(
+                    video_path=output_mp4,
+                    caption=script.instagram_caption,
+                    ig_user_id=cfg.ig_user_id,
+                    access_token=cfg.ig_access_token,
+                    temp_upload_provider=cfg.temp_upload_provider,
+                )
+                published["instagram"] = ig_id
+            else:
+                logger.info("Instagram upload skipped (ENABLE_INSTAGRAM != true).")
+        else:
+            logger.info("Publishing skipped (--no-publish).")
+
+        # 7. Record topic in history.json so it never repeats
+        record_topic(cfg.history_file, script, published)
+        return output_mp4
+    finally:
+        if not keep_temp and run_temp.exists():
+            shutil.rmtree(run_temp, ignore_errors=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Daily Shorts Autopilot")
+    parser.add_argument("--no-publish", action="store_true", help="Generate video locally without uploading.")
+    parser.add_argument("--keep-temp", action="store_true", help="Keep intermediate audio/clips/subtitles in tmp/.")
+    args = parser.parse_args()
+    run_pipeline(skip_publish=args.no_publish, keep_temp=args.keep_temp)
+
+
+if __name__ == "__main__":
+    main()

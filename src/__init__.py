@@ -1,0 +1,1 @@
+"""Daily Shorts Autopilot package."""
