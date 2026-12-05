@@ -5,7 +5,7 @@ Fully automated daily short-video generator & publisher for **YouTube Shorts** a
 ## What It Automates Every Day
 1. **Unique Script & Hook** (`src/script_gen.py`): Uses **Gemini API free tier** (`gemini-4-hydrogen` / `gemini-3.5-flash-lite`) with `data/history.json` deduplication so topics never repeat.
 2. **Neural Voiceover + Word Timings** (`src/tts.py`): Uses **`edge-tts`** (free Microsoft neural voices, no API key needed) and extracts exact word-level timestamps.
-3. **Vertical HD B-Roll** (`src/media.py`): Uses **Pexels Video API** (free) to fetch unique vertical HD stock clips matched to each scene's spoken timing.
+3. **Vertical HD B-Roll** (`src/media.py`): Uses **Pixabay Video API** (instant free key), optional **Pexels Video API**, or a **keyless Wikimedia Commons + NASA fallback** (with Ken Burns motion for high-res images).
 4. **Animated Captions & Editing** (`src/captions.py`, `src/video_builder.py`): Generates Hormozi-style active-word gold highlighted `.ass` subtitles and assembles a `1080x1920` 30fps H.264 `.mp4` using **FFmpeg** (plus optional royalty-free music from `assets/music/`).
 5. **Auto-Publishing**:
    - **YouTube Shorts** (`src/publishers/youtube.py`): YouTube Data API v3.
@@ -22,7 +22,7 @@ Create a GitHub repository (recommended: **Public** if using the built-in tempor
 
 ### 2. Get Your Free API Keys
 1. **Gemini API Key (Free):** Visit [Google AI Studio](https://aistudio.google.com/apikey) → Create API Key → save as GitHub Secret `GEMINI_API_KEY`.
-2. **Pexels API Key (Free):** Visit [Pexels API](https://www.pexels.com/api/) → Request free API key → save as GitHub Secret `PEXELS_API_KEY`.
+2. **Pixabay API Key (Free, Instant):** Sign up at [Pixabay](https://pixabay.com/) and visit [Pixabay API Docs](https://pixabay.com/api/docs/) — your key appears instantly on the page with no approval wait → save as GitHub Secret `PIXABAY_API_KEY`. *(Optional: `PEXELS_API_KEY` is also supported, and if neither is set, the pipeline uses keyless Wikimedia Commons + NASA media automatically.)*
 
 ### 3. Optional: Connect YouTube Shorts (Free)
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable **YouTube Data API v3**.

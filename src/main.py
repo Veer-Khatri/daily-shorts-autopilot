@@ -62,11 +62,12 @@ def run_pipeline(skip_publish: bool = False, keep_temp: bool = False) -> Path:
             len(tts_result.scene_timings),
         )
 
-        # 3. Download unique HD stock B-roll per scene
+        # 3. Download unique HD stock B-roll per scene (Pixabay / Pexels / keyless fallback)
         clip_paths = fetch_scene_clips(
-            api_key=cfg.pexels_api_key,
             scenes=script.scenes,
             temp_dir=run_temp,
+            pexels_api_key=cfg.pexels_api_key,
+            pixabay_api_key=cfg.pixabay_api_key,
         )
 
         # 4. Generate animated Hormozi-style ASS captions

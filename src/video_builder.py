@@ -76,35 +76,63 @@ def build_short_video(
     seg_dir = temp_dir / "segments"
     seg_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Normalize each clip to exact scene duration, 1080x1920, 30fps, slightly darkened for caption contrast
+    # 1. Normalize each clip (video or still image with Ken Burns zoom) to exact scene duration, 1080x1920, 30fps
+    image_exts = {".jpg", ".jpeg", ".png", ".webp"}
     segment_paths: list[Path] = []
-    vf_norm = (
+    vf_video = (
         f"scale={width}:{height}:force_original_aspect_ratio=increase,"
         f"crop={width}:{height},setsar=1,fps={fps},"
         "eq=brightness=-0.04:contrast=1.06,format=yuv420p"
     )
     for idx, (clip, timing) in enumerate(zip(clip_paths, scene_timings)):
         seg_out = seg_dir / f"seg_{idx:02d}.mp4"
-        cmd = [
-            ffmpeg,
-            "-y",
-            "-stream_loop",
-            "-1",
-            "-i",
-            str(clip),
-            "-t",
-            f"{timing.duration:.3f}",
-            "-an",
-            "-vf",
-            vf_norm,
-            "-c:v",
-            "libx264",
-            "-preset",
-            "fast",
-            "-crf",
-            "18",
-            str(seg_out),
-        ]
+        if clip.suffix.lower() in image_exts:
+            frames = max(15, int(round(timing.duration * fps)) + fps)
+            vf_img = (
+                f"scale=2160:-1,crop='min(iw,1080*2)':'min(ih,1920*2)',"
+                f"zoompan=z='min(zoom+0.0008,1.18)':d={frames}:"
+                f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={width}x{height}:fps={fps},"
+                "eq=brightness=-0.04:contrast=1.06,format=yuv420p"
+            )
+            cmd = [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(clip),
+                "-t",
+                f"{timing.duration:.3f}",
+                "-an",
+                "-vf",
+                vf_img,
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "18",
+                str(seg_out),
+            ]
+        else:
+            cmd = [
+                ffmpeg,
+                "-y",
+                "-stream_loop",
+                "-1",
+                "-i",
+                str(clip),
+                "-t",
+                f"{timing.duration:.3f}",
+                "-an",
+                "-vf",
+                vf_video,
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "18",
+                str(seg_out),
+            ]
         _run_ffmpeg(cmd)
         segment_paths.append(seg_out)
 

@@ -45,6 +45,7 @@ jobs:
       - name: Generate and publish daily short
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           NICHE: ${{ vars.NICHE || 'Mind-blowing facts about science, space, psychology, and hidden history' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}

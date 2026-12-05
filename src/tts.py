@@ -99,38 +99,54 @@ def _align_scenes(scenes: list[Scene], words: list[WordTiming], total_duration: 
     return timings
 
 
-async def _synthesize_async(
-    scenes: list[Scene],
+FALLBACK_VOICES = [
+    "en-US-AndrewNeural",
+    "en-US-GuyNeural",
+    "en-US-AriaNeural",
+    "en-US-ChristopherNeural",
+]
+
+
+def _sanitize_tts_text(text: str) -> str:
+    cleaned = text.replace("&", " and ").replace("<", " ").replace(">", " ")
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+async def _synthesize_once(
+    full_text: str,
     output_audio: Path,
     voice: str,
     rate: str,
-) -> TTSResult:
-    full_text = " ".join(s.narration.strip() for s in scenes)
+) -> tuple[list[WordTiming], float]:
     communicate = edge_tts.Communicate(full_text, voice=voice, rate=rate, boundary="WordBoundary")
 
     words: list[WordTiming] = []
-    with output_audio.open("wb") as f:
-        async for chunk in communicate.stream():
-            ctype = chunk.get("type")
-            if ctype == "audio":
-                f.write(chunk["data"])
-            elif ctype == "WordBoundary":
-                offset_s = float(chunk["offset"]) / TICKS_PER_SECOND
-                dur_s = float(chunk["duration"]) / TICKS_PER_SECOND
-                text = str(chunk.get("text", "")).strip()
-                if text:
-                    words.append(
-                        WordTiming(
-                            text=text,
-                            start=offset_s,
-                            end=offset_s + max(0.08, dur_s),
-                        )
+    audio_bytes = bytearray()
+    async for chunk in communicate.stream():
+        ctype = chunk.get("type")
+        if ctype == "audio":
+            audio_bytes.extend(chunk["data"])
+        elif ctype == "WordBoundary":
+            offset_s = float(chunk["offset"]) / TICKS_PER_SECOND
+            dur_s = float(chunk["duration"]) / TICKS_PER_SECOND
+            text = str(chunk.get("text", "")).strip()
+            if text:
+                words.append(
+                    WordTiming(
+                        text=text,
+                        start=offset_s,
+                        end=offset_s + max(0.08, dur_s),
                     )
+                )
+
+    if not audio_bytes:
+        raise RuntimeError(f"edge-tts returned empty audio for voice {voice}")
+
+    output_audio.write_bytes(bytes(audio_bytes))
 
     if not words:
         logger.warning("No WordBoundary events returned by edge-tts; falling back to proportional word timings.")
         raw_tokens = full_text.split()
-        # Estimate ~2.6 words/sec
         est_dur = max(5.0, len(raw_tokens) / 2.6)
         step = est_dur / max(1, len(raw_tokens))
         words = [WordTiming(tok, i * step, (i + 1) * step) for i, tok in enumerate(raw_tokens)]
@@ -138,13 +154,37 @@ async def _synthesize_async(
     else:
         total_duration = words[-1].end + 0.35
 
-    scene_timings = _align_scenes(scenes, words, total_duration)
-    return TTSResult(
-        audio_path=output_audio,
-        words=words,
-        scene_timings=scene_timings,
-        total_duration=total_duration,
-    )
+    return words, total_duration
+
+
+async def _synthesize_async(
+    scenes: list[Scene],
+    output_audio: Path,
+    voice: str,
+    rate: str,
+) -> TTSResult:
+    full_text = _sanitize_tts_text(" ".join(s.narration.strip() for s in scenes))
+
+    candidate_voices = [voice] + [v for v in FALLBACK_VOICES if v != voice]
+    last_err: Exception | None = None
+
+    for candidate in candidate_voices:
+        for attempt in range(1, 3):
+            try:
+                words, total_duration = await _synthesize_once(full_text, output_audio, candidate, rate)
+                scene_timings = _align_scenes(scenes, words, total_duration)
+                return TTSResult(
+                    audio_path=output_audio,
+                    words=words,
+                    scene_timings=scene_timings,
+                    total_duration=total_duration,
+                )
+            except Exception as exc:
+                last_err = exc
+                logger.warning("TTS failed (voice=%s, attempt=%d): %s", candidate, attempt, exc)
+                await asyncio.sleep(1.5 * attempt)
+
+    raise RuntimeError(f"All edge-tts voices failed: {last_err}")
 
 
 def synthesize_voiceover(
