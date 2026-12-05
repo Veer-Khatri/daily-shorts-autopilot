@@ -11,7 +11,12 @@ from pathlib import Path
 from src.captions import generate_ass_subtitles
 from src.config import load_config
 from src.media import fetch_scene_clips
-from src.plugins import BUILTIN_PLUGINS, PluginContext, run_script_plugins
+from src.plugins import (
+    BUILTIN_PLUGINS,
+    PluginContext,
+    fetch_trending_topics,
+    run_script_plugins,
+)
 from src.publishers.instagram import publish_instagram_reel
 from src.publishers.youtube import upload_youtube_short
 from src.script_gen import generate_script, load_topic_context, pop_next_queued_topic, record_topic
@@ -48,6 +53,14 @@ def run_pipeline(
             logger.info("No custom topic queued; using audience & performance autopilot.")
 
         recent_topics, most_watched, latest_topics = load_topic_context(cfg.history_file)
+        plugins_cfg = cfg.raw.get("plugins", {})
+        trending_topics: list[str] = []
+        if not chosen_topic and plugins_cfg.get("trend_scout", {}).get("enabled", True):
+            logger.info("Running plugin: trend_scout")
+            trending_topics = fetch_trending_topics()
+            if trending_topics:
+                logger.info("Trend Scout found %d live trending topics.", len(trending_topics))
+
         script = generate_script(
             api_key=cfg.gemini_api_key,
             niche=cfg.niche,
@@ -58,6 +71,7 @@ def run_pipeline(
             custom_topic=chosen_topic,
             most_watched=most_watched,
             latest_topics=latest_topics,
+            trending_topics=trending_topics,
         )
         logger.info("Generated topic: %s | Title: %s", script.topic_key, script.title)
 
@@ -111,6 +125,7 @@ def run_pipeline(
             temp_dir=run_temp,
             music_dir=cfg.music_dir,
             video_cfg=video_cfg,
+            enable_sound_designer=bool(plugins_cfg.get("sound_designer", {}).get("enabled", True)),
         )
         logger.info("Final video built: %s", output_mp4)
 

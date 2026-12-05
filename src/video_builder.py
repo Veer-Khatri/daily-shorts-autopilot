@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from src.plugins.sound_designer import ensure_background_music
 from src.tts import SceneTiming
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,7 @@ def build_short_video(
     temp_dir: Path,
     music_dir: Path,
     video_cfg: dict[str, Any] | None = None,
+    enable_sound_designer: bool = True,
 ) -> Path:
     """Assemble normalized clips, audio, music, and burned-in captions into 9:16 MP4."""
     if len(clip_paths) != len(scene_timings):
@@ -172,10 +174,11 @@ def build_short_video(
         ]
     )
 
-    # 3. Mix voiceover + optional background music, burn ASS captions, encode final deliverable MP4
+    # 3. Mix voiceover (with studio EQ/compression) + background music, burn ASS captions, encode MP4
     total_duration = scene_timings[-1].end
-    music_track = _pick_music_track(music_dir)
+    music_track = ensure_background_music(music_dir, temp_dir) if enable_sound_designer else _pick_music_track(music_dir)
     ass_escaped = _escape_ffmpeg_filter_path(subtitles_ass)
+    voice_fx = "highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=50,dynaudnorm=f=150:g=15"
 
     cmd_final = [ffmpeg, "-y", "-i", str(visual_track), "-i", str(voiceover_path)]
     if music_track:
@@ -184,7 +187,7 @@ def build_short_video(
         fade_start = max(0.0, total_duration - 1.5)
         filter_complex = (
             f"[0:v]ass='{ass_escaped}'[vout];"
-            f"[1:a]dynaudnorm=f=150:g=15[voice];"
+            f"[1:a]{voice_fx}[voice];"
             f"[2:a]volume={music_vol_db}dB,afade=t=out:st={fade_start:.2f}:d=1.5[bgm];"
             "[voice][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]"
         )
@@ -192,7 +195,7 @@ def build_short_video(
     else:
         filter_complex = (
             f"[0:v]ass='{ass_escaped}'[vout];"
-            "[1:a]dynaudnorm=f=150:g=15[aout]"
+            f"[1:a]{voice_fx}[aout]"
         )
         map_audio = "[aout]"
 

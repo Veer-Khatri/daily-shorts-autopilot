@@ -214,6 +214,7 @@ def generate_script(
     custom_topic: str | None = None,
     most_watched: list[str] | None = None,
     latest_topics: list[str] | None = None,
+    trending_topics: list[str] | None = None,
 ) -> VideoScript:
     """Generate a high-retention, family-friendly short-video script via Gemini."""
     if not api_key:
@@ -238,6 +239,11 @@ def generate_script(
             audience_signals.append("MOST-WATCHED VIDEOS ON THIS CHANNEL:\n" + "\n".join(f"- {x}" for x in most_watched))
         if latest_topics:
             audience_signals.append("MOST RECENT VIDEOS:\n" + "\n".join(f"- {x}" for x in latest_topics))
+        if trending_topics:
+            audience_signals.append(
+                "LIVE TRENDING TOPICS ON WIKIPEDIA TODAY (optional inspiration if relevant to niche):\n"
+                + "\n".join(f"- {x}" for x in trending_topics)
+            )
 
         if audience_signals:
             signals_text = "\n\n".join(audience_signals)

@@ -20,7 +20,7 @@ NASA_SEARCH_URL = "https://images-api.nasa.gov/search"
 ARCHIVE_SEARCH_URL = "https://archive.org/advancedsearch.php"
 
 HTTP_HEADERS = {
-    "User-Agent": "DailyShortsAutopilot/1.0 (https://github.com/daily-shorts-autopilot; educational automation)"
+    "User-Agent": "DailyShortsAutopilot/1.0 (https://github.com/Veer-Khatri/daily-shorts-autopilot)"
 }
 
 FALLBACK_QUERIES = [

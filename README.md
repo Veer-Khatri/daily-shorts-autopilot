@@ -9,10 +9,13 @@ Fully automated daily short-video generator & publisher for **YouTube Shorts** a
    - **Clean Content Guardrail:** Strictly filters out nudity, adult content, and vulgarity.
 2. **Script & Hook** (`src/script_gen.py`): Uses **Gemini API free tier** (`gemini-4-hydrogen` / `gemini-3.5-flash-lite`) with `data/history.json` deduplication so topics never repeat.
 3. **Built-in Plugins** (`src/plugins/`, configurable in `config.yaml`):
+   - **Trend Scout** (`trend_scout.py`): Pulls live Wikipedia Most-Read trending topics when no custom topic is queued.
    - **Fact Checker** (`fact_checker.py`): Cross-checks every scene's claims against live Wikipedia extracts and fixes inaccuracies before narration.
    - **Hook Optimizer** (`hook_optimizer.py`): Sharpens the opening 3-second hook and Shorts title for higher retention.
+   - **Retention Pacer** (`retention_pacer.py`): Splits long scenes into crisp ~3s visual cuts.
    - **B-Roll Enhancer** (`broll_enhancer.py`): Converts abstract scene concepts into vivid photographic/cinematic search queries.
    - **SEO Optimizer** (`seo_optimizer.py`): Generates topic-specific YouTube discovery tags and engagement CTAs.
+   - **Sound Designer** (`sound_designer.py`): Auto-fetches free CC0/public-domain ambient instrumental background music (when `assets/music/` is empty) and applies studio voice EQ/compression.
 4. **Neural Voiceover + Word Timings** (`src/tts.py`): Uses **`edge-tts`** (free Microsoft neural voices, no API key needed) and extracts exact word-level timestamps.
 5. **Vertical HD B-Roll** (`src/media.py`): Searches **Pixabay**, **Pexels**, **NASA HD Video Library**, **Internet Archive**, and **filtered Wikimedia Commons** (excluding diagrams/maps, applying 4 dynamic Ken Burns motion patterns to photos).
 6. **Animated Captions & Editing** (`src/captions.py`, `src/video_builder.py`): Generates Hormozi-style active-word gold highlighted `.ass` subtitles and assembles a `1080x1920` 30fps H.264 `.mp4` using **FFmpeg** (plus optional royalty-free music from `assets/music/`).

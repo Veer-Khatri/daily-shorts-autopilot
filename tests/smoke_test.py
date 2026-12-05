@@ -9,7 +9,12 @@ from pathlib import Path
 
 from src.captions import generate_ass_subtitles
 from src.config import load_config
-from src.plugins import BUILTIN_PLUGINS, PluginContext, run_script_plugins  # noqa: F401
+from src.plugins import (
+    BUILTIN_PLUGINS,
+    PluginContext,
+    fetch_trending_topics,
+    run_script_plugins,
+)
 from src.plugins.fact_checker import fetch_wikipedia_evidence
 from src.publishers import instagram, youtube  # noqa: F401
 from src.script_gen import (
@@ -65,10 +70,12 @@ def main() -> None:
         assert _contains_disallowed_content("nude beach") is True
         assert _contains_disallowed_content("How quantum clocks work") is False
         load_topic_context(cfg.history_file)
-        assert len(BUILTIN_PLUGINS) == 4
+        assert len(BUILTIN_PLUGINS) == 5
         wiki = fetch_wikipedia_evidence(["Octopus"], max_articles=1)
         assert "Octopus" in wiki or len(wiki) > 50
-        print("Topic queue, safety filter & plugin registry OK")
+        trends = fetch_trending_topics(max_items=3)
+        assert isinstance(trends, list)
+        print(f"Topic queue, safety filter & 7-plugin suite OK (trends={len(trends)})")
 
         audio_path = tmp / "voice.mp3"
         tts_res = synthesize_voiceover(scenes, audio_path, voice=cfg.tts_voice, rate=cfg.tts_rate)

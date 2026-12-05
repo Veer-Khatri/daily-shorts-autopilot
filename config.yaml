@@ -27,13 +27,19 @@ content:
   voice_rate: "+5%"
 
 plugins:
+  trend_scout:
+    enabled: true
   fact_checker:
     enabled: true
   hook_optimizer:
     enabled: true
+  retention_pacer:
+    enabled: true
   broll_enhancer:
     enabled: true
   seo_optimizer:
+    enabled: true
+  sound_designer:
     enabled: true
 
 paths:

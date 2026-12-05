@@ -37,7 +37,13 @@ def run_script_plugins(
 ) -> VideoScript:
     """Execute all enabled plugins in order, failing gracefully if an optional plugin errors."""
     plugins_cfg: dict[str, Any] = ctx.cfg.raw.get("plugins", {})
-    default_order = ["fact_checker", "hook_optimizer", "broll_enhancer", "seo_optimizer"]
+    default_order = [
+        "fact_checker",
+        "hook_optimizer",
+        "retention_pacer",
+        "broll_enhancer",
+        "seo_optimizer",
+    ]
 
     for name in default_order:
         plugin_cls = plugin_registry.get(name)
