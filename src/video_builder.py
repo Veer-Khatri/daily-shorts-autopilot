@@ -76,23 +76,36 @@ def build_short_video(
     seg_dir = temp_dir / "segments"
     seg_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Normalize each clip (video or still image with Ken Burns zoom) to exact scene duration, 1080x1920, 30fps
+    # 1. Normalize each clip (video or still image with varied Ken Burns motion) to 1080x1920, 30fps
     image_exts = {".jpg", ".jpeg", ".png", ".webp"}
     segment_paths: list[Path] = []
     vf_video = (
         f"scale={width}:{height}:force_original_aspect_ratio=increase,"
         f"crop={width}:{height},setsar=1,fps={fps},"
-        "eq=brightness=-0.04:contrast=1.06,format=yuv420p"
+        "eq=brightness=-0.04:contrast=1.08:saturation=1.08,format=yuv420p"
     )
     for idx, (clip, timing) in enumerate(zip(clip_paths, scene_timings)):
         seg_out = seg_dir / f"seg_{idx:02d}.mp4"
         if clip.suffix.lower() in image_exts:
             frames = max(15, int(round(timing.duration * fps)) + fps)
+            motion_mode = idx % 4
+            if motion_mode == 0:
+                # Smooth zoom-in
+                zp = f"z='min(zoom+0.0010,1.18)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+            elif motion_mode == 1:
+                # Smooth zoom-out
+                zp = f"z='if(lte(zoom,1.0),1.16,max(1.0,zoom-0.0009))':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+            elif motion_mode == 2:
+                # Gentle pan right with subtle zoom
+                zp = f"z='1.12':d={frames}:x='(iw-iw/zoom)*(on/{frames})':y='ih/2-(ih/zoom/2)'"
+            else:
+                # Gentle pan left with subtle zoom
+                zp = f"z='1.12':d={frames}:x='(iw-iw/zoom)*(1-on/{frames})':y='ih/2-(ih/zoom/2)'"
+
             vf_img = (
-                f"scale=2160:-1,crop='min(iw,1080*2)':'min(ih,1920*2)',"
-                f"zoompan=z='min(zoom+0.0008,1.18)':d={frames}:"
-                f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={width}x{height}:fps={fps},"
-                "eq=brightness=-0.04:contrast=1.06,format=yuv420p"
+                f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},"
+                f"zoompan={zp}:s={width}x{height}:fps={fps},"
+                "eq=brightness=-0.04:contrast=1.08:saturation=1.08,format=yuv420p"
             )
             cmd = [
                 ffmpeg,

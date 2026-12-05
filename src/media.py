@@ -1,4 +1,4 @@
-"""Free vertical HD stock media fetcher (Pixabay, Pexels, plus keyless Wikimedia/NASA fallback)."""
+"""Free vertical HD stock media fetcher (Pixabay, Pexels, NASA Video, Internet Archive, Wikimedia)."""
 
 from __future__ import annotations
 
@@ -17,17 +17,37 @@ PEXELS_SEARCH_URL = "https://api.pexels.com/videos/search"
 PIXABAY_SEARCH_URL = "https://pixabay.com/api/videos/"
 WIKIMEDIA_API_URL = "https://commons.wikimedia.org/w/api.php"
 NASA_SEARCH_URL = "https://images-api.nasa.gov/search"
+ARCHIVE_SEARCH_URL = "https://archive.org/advancedsearch.php"
 
 HTTP_HEADERS = {
     "User-Agent": "DailyShortsAutopilot/1.0 (https://github.com/daily-shorts-autopilot; educational automation)"
 }
 
 FALLBACK_QUERIES = [
-    "abstract dark motion",
-    "galaxy stars nebula",
+    "earth space stars",
+    "ocean waves sunset",
     "city lights night",
-    "ocean waves",
+    "forest sunlight mist",
 ]
+
+# Skip ugly diagrams, scanned documents, logos, and non-photographic files in Wikimedia
+BAD_WIKI_KEYWORDS = (
+    "diagram",
+    "chart",
+    "graph",
+    "map",
+    "logo",
+    "icon",
+    "flag",
+    "signature",
+    "manuscript",
+    "scan",
+    "page",
+    "coat_of_arms",
+    "schema",
+    "equation",
+    "table",
+)
 
 
 def _download_file(url: str, dest: Path) -> Path:
@@ -114,24 +134,90 @@ def _search_pixabay(api_key: str, query: str, used_keys: set[str]) -> Optional[t
 
 
 # ---------------------------------------------------------------------------
-# Keyless Fallback: Wikimedia Commons (videos + high-res photos) & NASA API
+# Keyless Video Sources: NASA Video Library + Wikimedia Video + Internet Archive
 # ---------------------------------------------------------------------------
-def _search_wikimedia(query: str, used_keys: set[str]) -> Optional[tuple[str, str, str]]:
-    """Search Wikimedia Commons for free videos (.webm/.mp4) or high-res photos (.jpg/.png)."""
-    for suffix_filter, allowed_exts in (
-        ("filetype:video", (".mp4", ".webm")),
-        ("filetype:bitmap", (".jpg", ".jpeg", ".png")),
-    ):
+def _search_nasa_video(query: str, used_keys: set[str]) -> Optional[tuple[str, str, str]]:
+    """Fetch real MP4 clips from NASA's keyless video library."""
+    resp = requests.get(
+        NASA_SEARCH_URL,
+        headers=HTTP_HEADERS,
+        params={"q": query, "media_type": "video"},
+        timeout=15,
+    )
+    resp.raise_for_status()
+    items = resp.json().get("collection", {}).get("items", [])[:8]
+    random.shuffle(items)
+    for item in items:
+        data = (item.get("data") or [{}])[0]
+        nasa_id = data.get("nasa_id")
+        href = item.get("href")
+        uid = f"nasa-vid:{nasa_id}"
+        if not (nasa_id and href) or uid in used_keys:
+            continue
+        try:
+            assets = requests.get(href, headers=HTTP_HEADERS, timeout=12).json()
+            mp4s = [u for u in assets if isinstance(u, str) and u.lower().endswith(".mp4")]
+            # Prefer ~medium/mobile/preview MP4s so downloads stay fast
+            mp4s.sort(key=lambda u: ("~medium" not in u, "~mobile" not in u, len(u)))
+            if mp4s:
+                return uid, mp4s[0], ".mp4"
+        except Exception:
+            continue
+    return None
+
+
+def _search_archive_video(query: str, used_keys: set[str]) -> Optional[tuple[str, str, str]]:
+    """Fetch public-domain / CC MP4 clips from Internet Archive (keyless)."""
+    resp = requests.get(
+        ARCHIVE_SEARCH_URL,
+        headers=HTTP_HEADERS,
+        params={
+            "q": f"({query}) AND mediatype:movies",
+            "fl[]": "identifier",
+            "rows": 8,
+            "page": 1,
+            "output": "json",
+        },
+        timeout=15,
+    )
+    resp.raise_for_status()
+    docs = resp.json().get("response", {}).get("docs", [])
+    random.shuffle(docs)
+    for doc in docs:
+        ident = doc.get("identifier")
+        uid = f"archive:{ident}"
+        if not ident or uid in used_keys:
+            continue
+        try:
+            meta = requests.get(f"https://archive.org/metadata/{ident}/files", headers=HTTP_HEADERS, timeout=12).json()
+            files = meta.get("result", [])
+            for f in files:
+                name = str(f.get("name", ""))
+                size = int(f.get("size") or 0)
+                if name.lower().endswith(".mp4") and 100_000 <= size <= 35 * 1024 * 1024:
+                    return uid, f"https://archive.org/download/{ident}/{name}", ".mp4"
+        except Exception:
+            continue
+    return None
+
+
+def _search_wikimedia(query: str, used_keys: set[str], allow_images: bool = True) -> Optional[tuple[str, str, str]]:
+    """Search Wikimedia Commons for real videos (.mp4/.webm) or filtered high-res photos."""
+    modes = [("filetype:video", (".mp4", ".webm"))]
+    if allow_images:
+        modes.append(("filetype:bitmap", (".jpg", ".jpeg", ".png")))
+
+    for suffix_filter, _ in modes:
         params = {
             "action": "query",
             "format": "json",
             "generator": "search",
             "gsrnamespace": 6,
             "gsrsearch": f"{query} {suffix_filter}",
-            "gsrlimit": 12,
+            "gsrlimit": 15,
             "prop": "imageinfo",
             "iiprop": "url|size|mime",
-            "iiurlwidth": 1440,
+            "iiurlwidth": 1280,
         }
         resp = requests.get(WIKIMEDIA_API_URL, headers=HTTP_HEADERS, params=params, timeout=20)
         resp.raise_for_status()
@@ -139,6 +225,9 @@ def _search_wikimedia(query: str, used_keys: set[str]) -> Optional[tuple[str, st
         random.shuffle(pages)
         for page in pages:
             title = str(page.get("title", ""))
+            title_l = title.lower()
+            if any(bad in title_l for bad in BAD_WIKI_KEYWORDS):
+                continue
             uid = f"wiki:{page.get('pageid', title)}"
             if uid in used_keys:
                 continue
@@ -152,14 +241,14 @@ def _search_wikimedia(query: str, used_keys: set[str]) -> Optional[tuple[str, st
             height = int(info.get("height") or 0)
 
             if suffix_filter == "filetype:video":
-                if not any(ext in mime or title.lower().endswith(ext) for ext in ("mp4", "webm")):
+                if not any(ext in mime or title_l.endswith(ext) for ext in ("mp4", "webm")):
                     continue
                 if size == 0 or size > 45 * 1024 * 1024:
                     continue
-                ext = ".mp4" if "mp4" in mime or title.lower().endswith(".mp4") else ".webm"
+                ext = ".mp4" if "mp4" in mime or title_l.endswith(".mp4") else ".webm"
                 return uid, str(info["url"]), ext
             else:
-                if width < 700 or height < 500:
+                if width < 900 or height < 600:
                     continue
                 if "jpeg" in mime or "jpg" in mime:
                     ext = ".jpg"
@@ -173,21 +262,20 @@ def _search_wikimedia(query: str, used_keys: set[str]) -> Optional[tuple[str, st
     return None
 
 
-def _search_nasa(query: str, used_keys: set[str]) -> Optional[tuple[str, str, str]]:
-    """Keyless NASA Image & Video Library fallback."""
+def _search_nasa_image(query: str, used_keys: set[str]) -> Optional[tuple[str, str, str]]:
     resp = requests.get(
         NASA_SEARCH_URL,
         headers=HTTP_HEADERS,
         params={"q": query, "media_type": "image"},
-        timeout=20,
+        timeout=15,
     )
     resp.raise_for_status()
-    items = resp.json().get("collection", {}).get("items", [])[:15]
+    items = resp.json().get("collection", {}).get("items", [])[:12]
     random.shuffle(items)
     for item in items:
         data = (item.get("data") or [{}])[0]
         nasa_id = data.get("nasa_id")
-        uid = f"nasa:{nasa_id}"
+        uid = f"nasa-img:{nasa_id}"
         if not nasa_id or uid in used_keys:
             continue
         for link in item.get("links", []):
@@ -203,7 +291,7 @@ def fetch_scene_clips(
     pexels_api_key: str = "",
     pixabay_api_key: str = "",
 ) -> list[Path]:
-    """Download one unique HD visual asset (video clip or high-res image) per scene."""
+    """Download one unique HD visual asset per scene, preferring real video clips before motion-animated photos."""
     clips_dir = temp_dir / "clips"
     clips_dir.mkdir(parents=True, exist_ok=True)
 
@@ -223,51 +311,37 @@ def fetch_scene_clips(
 
         found: Optional[tuple[str, str, str]] = None
 
-        # 1. Try Pixabay (if configured)
-        if pixabay_api_key and not found:
-            for q in probe_queries:
-                try:
-                    found = _search_pixabay(pixabay_api_key, q, used_keys)
-                    if found:
-                        logger.info("Scene %d matched Pixabay %s ('%s')", idx + 1, found[0], q)
-                        break
-                except requests.RequestException as exc:
-                    logger.warning("Pixabay query '%s' failed: %s", q, exc)
+        search_pipeline = []
+        if pixabay_api_key:
+            search_pipeline.append(("Pixabay", lambda q: _search_pixabay(pixabay_api_key, q, used_keys)))
+        if pexels_api_key:
+            search_pipeline.append(("Pexels", lambda q: _search_pexels(pexels_api_key, q, used_keys)))
 
-        # 2. Try Pexels (if configured)
-        if pexels_api_key and not found:
-            for q in probe_queries:
-                try:
-                    found = _search_pexels(pexels_api_key, q, used_keys)
-                    if found:
-                        logger.info("Scene %d matched Pexels %s ('%s')", idx + 1, found[0], q)
-                        break
-                except requests.RequestException as exc:
-                    logger.warning("Pexels query '%s' failed: %s", q, exc)
+        # Prefer real keyless video footage first, then filtered HD photography
+        search_pipeline.extend(
+            [
+                ("WikimediaVideo", lambda q: _search_wikimedia(q, used_keys, allow_images=False)),
+                ("NASAVideo", lambda q: _search_nasa_video(q, used_keys)),
+                ("ArchiveVideo", lambda q: _search_archive_video(q, used_keys)),
+                ("WikimediaPhoto", lambda q: _search_wikimedia(q, used_keys, allow_images=True)),
+                ("NASAPhoto", lambda q: _search_nasa_image(q, used_keys)),
+            ]
+        )
 
-        # 3. Keyless fallback: Wikimedia Commons + NASA
-        if not found:
-            for q in probe_queries:
+        for q in probe_queries:
+            if found:
+                break
+            for source_name, fn in search_pipeline:
                 try:
-                    found = _search_wikimedia(q, used_keys)
+                    found = fn(q)
                     if found:
-                        logger.info("Scene %d matched Wikimedia %s ('%s')", idx + 1, found[0], q)
+                        logger.info("Scene %d matched %s %s ('%s')", idx + 1, source_name, found[0], q)
                         break
-                except requests.RequestException as exc:
-                    logger.warning("Wikimedia query '%s' failed: %s", q, exc)
+                except Exception as exc:
+                    logger.debug("%s query '%s' failed: %s", source_name, q, exc)
 
         if not found:
-            for q in probe_queries:
-                try:
-                    found = _search_nasa(q, used_keys)
-                    if found:
-                        logger.info("Scene %d matched NASA %s ('%s')", idx + 1, found[0], q)
-                        break
-                except requests.RequestException as exc:
-                    logger.warning("NASA query '%s' failed: %s", q, exc)
-
-        if not found:
-            raise RuntimeError(f"Could not find any stock media for scene {idx + 1} ('{query}').")
+            raise RuntimeError(f"Could not find any B-roll media for scene {idx + 1} ('{query}').")
 
         uid, url, ext = found
         used_keys.add(uid)

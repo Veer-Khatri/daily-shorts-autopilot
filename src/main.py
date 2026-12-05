@@ -11,6 +11,7 @@ from pathlib import Path
 from src.captions import generate_ass_subtitles
 from src.config import load_config
 from src.media import fetch_scene_clips
+from src.plugins import BUILTIN_PLUGINS, PluginContext, run_script_plugins
 from src.publishers.instagram import publish_instagram_reel
 from src.publishers.youtube import upload_youtube_short
 from src.script_gen import generate_script, load_topic_context, pop_next_queued_topic, record_topic
@@ -59,6 +60,12 @@ def run_pipeline(
             latest_topics=latest_topics,
         )
         logger.info("Generated topic: %s | Title: %s", script.topic_key, script.title)
+
+        # 1b. Run enabled plugins (fact_checker, hook_optimizer, broll_enhancer, seo_optimizer)
+        plugin_ctx = PluginContext(cfg=cfg)
+        script = run_script_plugins(script, plugin_ctx, BUILTIN_PLUGINS)
+        if plugin_ctx.notes:
+            logger.info("Plugin notes: %s", "; ".join(plugin_ctx.notes))
 
         # 2. Synthesize neural voiceover + word timings
         voiceover_path = run_temp / "voiceover.mp3"
@@ -119,6 +126,7 @@ def run_pipeline(
                     client_secret=cfg.youtube_client_secret,
                     refresh_token=cfg.youtube_refresh_token,
                     privacy_status=cfg.youtube_privacy_status,
+                    tags=script.tags or None,
                 )
                 published["youtube"] = yt_url
             else:

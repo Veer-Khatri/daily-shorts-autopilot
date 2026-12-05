@@ -26,6 +26,16 @@ content:
   voice: "en-US-AndrewMultilingualNeural"
   voice_rate: "+5%"
 
+plugins:
+  fact_checker:
+    enabled: true
+  hook_optimizer:
+    enabled: true
+  broll_enhancer:
+    enabled: true
+  seo_optimizer:
+    enabled: true
+
 paths:
   output_dir: "output"
   temp_dir: "tmp"

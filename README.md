@@ -8,10 +8,15 @@ Fully automated daily short-video generator & publisher for **YouTube Shorts** a
    - **Audience-Driven Autopilot:** When no topic is queued, it checks public YouTube view counts for your past Shorts and instructs Gemini to pick a fresh, high-retention follow-up related to your **most-watched** and **most recent** videos.
    - **Clean Content Guardrail:** Strictly filters out nudity, adult content, and vulgarity.
 2. **Script & Hook** (`src/script_gen.py`): Uses **Gemini API free tier** (`gemini-4-hydrogen` / `gemini-3.5-flash-lite`) with `data/history.json` deduplication so topics never repeat.
-2. **Neural Voiceover + Word Timings** (`src/tts.py`): Uses **`edge-tts`** (free Microsoft neural voices, no API key needed) and extracts exact word-level timestamps.
-3. **Vertical HD B-Roll** (`src/media.py`): Uses **Pixabay Video API** (instant free key), optional **Pexels Video API**, or a **keyless Wikimedia Commons + NASA fallback** (with Ken Burns motion for high-res images).
-4. **Animated Captions & Editing** (`src/captions.py`, `src/video_builder.py`): Generates Hormozi-style active-word gold highlighted `.ass` subtitles and assembles a `1080x1920` 30fps H.264 `.mp4` using **FFmpeg** (plus optional royalty-free music from `assets/music/`).
-5. **Auto-Publishing**:
+3. **Built-in Plugins** (`src/plugins/`, configurable in `config.yaml`):
+   - **Fact Checker** (`fact_checker.py`): Cross-checks every scene's claims against live Wikipedia extracts and fixes inaccuracies before narration.
+   - **Hook Optimizer** (`hook_optimizer.py`): Sharpens the opening 3-second hook and Shorts title for higher retention.
+   - **B-Roll Enhancer** (`broll_enhancer.py`): Converts abstract scene concepts into vivid photographic/cinematic search queries.
+   - **SEO Optimizer** (`seo_optimizer.py`): Generates topic-specific YouTube discovery tags and engagement CTAs.
+4. **Neural Voiceover + Word Timings** (`src/tts.py`): Uses **`edge-tts`** (free Microsoft neural voices, no API key needed) and extracts exact word-level timestamps.
+5. **Vertical HD B-Roll** (`src/media.py`): Searches **Pixabay**, **Pexels**, **NASA HD Video Library**, **Internet Archive**, and **filtered Wikimedia Commons** (excluding diagrams/maps, applying 4 dynamic Ken Burns motion patterns to photos).
+6. **Animated Captions & Editing** (`src/captions.py`, `src/video_builder.py`): Generates Hormozi-style active-word gold highlighted `.ass` subtitles and assembles a `1080x1920` 30fps H.264 `.mp4` using **FFmpeg** (plus optional royalty-free music from `assets/music/`).
+7. **Auto-Publishing**:
    - **YouTube Shorts** (`src/publishers/youtube.py`): YouTube Data API v3.
    - **Instagram Reels** (`src/publishers/instagram.py`): Instagram Graph API v22.0.
 

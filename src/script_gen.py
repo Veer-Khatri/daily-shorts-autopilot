@@ -64,6 +64,10 @@ class VideoScript(BaseModel):
     instagram_caption: str = Field(
         description="Engaging Instagram Reels caption with a question CTA and 6-10 relevant hashtags."
     )
+    tags: List[str] = Field(
+        default_factory=list,
+        description="5 to 10 concise YouTube discovery tags (no # symbol).",
+    )
     scenes: List[Scene] = Field(
         description="5 to 7 ordered scenes totaling ~85-115 words (~35-48 seconds spoken). Scene 1 MUST be an irresistible 1-sentence curiosity hook."
     )
