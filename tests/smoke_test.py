@@ -10,7 +10,13 @@ from pathlib import Path
 from src.captions import generate_ass_subtitles
 from src.config import load_config
 from src.publishers import instagram, youtube  # noqa: F401
-from src.script_gen import Scene, VideoScript  # noqa: F401
+from src.script_gen import (
+    Scene,
+    VideoScript,
+    _contains_disallowed_content,
+    load_topic_context,
+    pop_next_queued_topic,
+)
 from src.tts import synthesize_voiceover
 from src.video_builder import build_short_video, resolve_ffmpeg
 
@@ -47,6 +53,18 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
+
+        # Verify topic queue + safety filter
+        qfile = tmp / "topic_queue.txt"
+        qfile.write_text("# comment\nBlack holes time dilation\nDeep sea bioluminescence\n", encoding="utf-8")
+        assert pop_next_queued_topic(qfile) == "Black holes time dilation"
+        assert pop_next_queued_topic(qfile) == "Deep sea bioluminescence"
+        assert pop_next_queued_topic(qfile) is None
+        assert _contains_disallowed_content("nude beach") is True
+        assert _contains_disallowed_content("How quantum clocks work") is False
+        load_topic_context(cfg.history_file)
+        print("Topic queue & safety filter OK")
+
         audio_path = tmp / "voice.mp3"
         tts_res = synthesize_voiceover(scenes, audio_path, voice=cfg.tts_voice, rate=cfg.tts_rate)
         print(

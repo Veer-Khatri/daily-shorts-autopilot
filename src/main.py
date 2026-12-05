@@ -13,7 +13,7 @@ from src.config import load_config
 from src.media import fetch_scene_clips
 from src.publishers.instagram import publish_instagram_reel
 from src.publishers.youtube import upload_youtube_short
-from src.script_gen import generate_script, load_recent_topics, record_topic
+from src.script_gen import generate_script, load_topic_context, pop_next_queued_topic, record_topic
 from src.tts import synthesize_voiceover
 from src.video_builder import build_short_video
 
@@ -24,7 +24,11 @@ logging.basicConfig(
 logger = logging.getLogger("daily_shorts")
 
 
-def run_pipeline(skip_publish: bool = False, keep_temp: bool = False) -> Path:
+def run_pipeline(
+    skip_publish: bool = False,
+    keep_temp: bool = False,
+    cli_topic: str | None = None,
+) -> Path:
     """Run the full end-to-end daily short video generation and publishing pipeline."""
     cfg = load_config()
     video_cfg = cfg.raw.get("video", {})
@@ -35,8 +39,14 @@ def run_pipeline(skip_publish: bool = False, keep_temp: bool = False) -> Path:
     run_temp.mkdir(parents=True, exist_ok=True)
 
     try:
-        # 1. Generate unique script
-        recent_topics = load_recent_topics(cfg.history_file)
+        # 1. Resolve topic (CLI/workflow input -> topic_queue.txt -> audience/most-watched autopilot)
+        chosen_topic = (cli_topic or cfg.custom_topic or "").strip() or pop_next_queued_topic(cfg.topic_queue_file)
+        if chosen_topic:
+            logger.info("Using custom/queued topic: %s", chosen_topic)
+        else:
+            logger.info("No custom topic queued; using audience & performance autopilot.")
+
+        recent_topics, most_watched, latest_topics = load_topic_context(cfg.history_file)
         script = generate_script(
             api_key=cfg.gemini_api_key,
             niche=cfg.niche,
@@ -44,6 +54,9 @@ def run_pipeline(skip_publish: bool = False, keep_temp: bool = False) -> Path:
             model=cfg.gemini_model,
             min_scenes=int(video_cfg.get("min_scenes", 5)),
             max_scenes=int(video_cfg.get("max_scenes", 7)),
+            custom_topic=chosen_topic,
+            most_watched=most_watched,
+            latest_topics=latest_topics,
         )
         logger.info("Generated topic: %s | Title: %s", script.topic_key, script.title)
 
@@ -135,10 +148,11 @@ def run_pipeline(skip_publish: bool = False, keep_temp: bool = False) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Daily Shorts Autopilot")
+    parser.add_argument("--topic", type=str, default="", help="Optional custom topic for this video.")
     parser.add_argument("--no-publish", action="store_true", help="Generate video locally without uploading.")
     parser.add_argument("--keep-temp", action="store_true", help="Keep intermediate audio/clips/subtitles in tmp/.")
     args = parser.parse_args()
-    run_pipeline(skip_publish=args.no_publish, keep_temp=args.keep_temp)
+    run_pipeline(skip_publish=args.no_publish, keep_temp=args.keep_temp, cli_topic=args.topic)
 
 
 if __name__ == "__main__":

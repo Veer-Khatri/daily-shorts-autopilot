@@ -30,4 +30,5 @@ paths:
   output_dir: "output"
   temp_dir: "tmp"
   history_file: "data/history.json"
+  topic_queue_file: "data/topic_queue.txt"
   music_dir: "assets/music"

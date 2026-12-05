@@ -3,7 +3,11 @@
 Fully automated daily short-video generator & publisher for **YouTube Shorts** and **Instagram Reels** running on **GitHub Actions** with **$0 monthly cost**.
 
 ## What It Automates Every Day
-1. **Unique Script & Hook** (`src/script_gen.py`): Uses **Gemini API free tier** (`gemini-4-hydrogen` / `gemini-3.5-flash-lite`) with `data/history.json` deduplication so topics never repeat.
+1. **Smart Topic Selection & Safety** (`src/script_gen.py`):
+   - **Your Choice First:** Type a one-off `topic` when clicking **Run workflow**, or add a list of upcoming topics (one per line) to `data/topic_queue.txt`.
+   - **Audience-Driven Autopilot:** When no topic is queued, it checks public YouTube view counts for your past Shorts and instructs Gemini to pick a fresh, high-retention follow-up related to your **most-watched** and **most recent** videos.
+   - **Clean Content Guardrail:** Strictly filters out nudity, adult content, and vulgarity.
+2. **Script & Hook** (`src/script_gen.py`): Uses **Gemini API free tier** (`gemini-4-hydrogen` / `gemini-3.5-flash-lite`) with `data/history.json` deduplication so topics never repeat.
 2. **Neural Voiceover + Word Timings** (`src/tts.py`): Uses **`edge-tts`** (free Microsoft neural voices, no API key needed) and extracts exact word-level timestamps.
 3. **Vertical HD B-Roll** (`src/media.py`): Uses **Pixabay Video API** (instant free key), optional **Pexels Video API**, or a **keyless Wikimedia Commons + NASA fallback** (with Ken Burns motion for high-res images).
 4. **Animated Captions & Editing** (`src/captions.py`, `src/video_builder.py`): Generates Hormozi-style active-word gold highlighted `.ass` subtitles and assembles a `1080x1920` 30fps H.264 `.mp4` using **FFmpeg** (plus optional royalty-free music from `assets/music/`).

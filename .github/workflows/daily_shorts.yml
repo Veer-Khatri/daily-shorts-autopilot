@@ -6,6 +6,11 @@ on:
     - cron: "0 13 * * *"
   workflow_dispatch:
     inputs:
+      topic:
+        description: "Optional custom topic for this video (leave blank for audience-driven autopilot)"
+        required: false
+        default: ""
+        type: string
       no_publish:
         description: "Generate video only (skip YouTube/Instagram upload)"
         required: false
@@ -48,6 +53,7 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           NICHE: ${{ vars.NICHE || 'Mind-blowing facts about science, space, psychology, and hidden history' }}
+          CUSTOM_TOPIC: ${{ github.event.inputs.topic || '' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-AndrewMultilingualNeural' }}
           ENABLE_YOUTUBE: ${{ vars.ENABLE_YOUTUBE || 'false' }}
@@ -76,12 +82,12 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: Commit updated topic history
+      - name: Commit updated topic history and queue
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/history.json
+          git add data/history.json data/topic_queue.txt
           if ! git diff --staged --quiet; then
-            git commit -m "chore: record daily short topic [skip ci]"
+            git commit -m "chore: update daily short history and topic queue [skip ci]"
             git push
           fi

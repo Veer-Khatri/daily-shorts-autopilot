@@ -1,0 +1,3 @@
+# Add custom topics below (one per line).
+# On each run, the top non-comment line is used and removed automatically.
+# When this file is empty, the AI picks a fresh topic related to your most-watched & recent videos.
