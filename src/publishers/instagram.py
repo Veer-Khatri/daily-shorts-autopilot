@@ -12,7 +12,18 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-GRAPH_BASE = "https://graph.facebook.com/v22.0"
+FACEBOOK_GRAPH_BASE = "https://graph.facebook.com/v22.0"
+INSTAGRAM_GRAPH_BASE = "https://graph.instagram.com/v22.0"
+
+
+def _resolve_graph_base(access_token: str) -> str:
+    """Use graph.instagram.com for Instagram-login tokens (IG...) and graph.facebook.com for Facebook tokens (EAA...)."""
+    override = os.getenv("IG_GRAPH_BASE", "").strip()
+    if override:
+        return override.rstrip("/")
+    if access_token.startswith("IG"):
+        return INSTAGRAM_GRAPH_BASE
+    return FACEBOOK_GRAPH_BASE
 
 
 def _upload_via_github_release(video_path: Path) -> tuple[str, Callable[[], None]]:
@@ -110,13 +121,14 @@ def publish_instagram_reel(
     if not (ig_user_id and access_token):
         raise ValueError("Missing Instagram credentials (IG_USER_ID, IG_ACCESS_TOKEN).")
 
+    graph_base = _resolve_graph_base(access_token)
     video_url, cleanup = _stage_public_video(video_path, temp_upload_provider)
-    logger.info("Staged public video URL for Instagram ingestion: %s", video_url)
+    logger.info("Staged public video URL for Instagram ingestion (%s): %s", graph_base, video_url)
 
     try:
         # 1. Create Reel media container
         create_resp = requests.post(
-            f"{GRAPH_BASE}/{ig_user_id}/media",
+            f"{graph_base}/{ig_user_id}/media",
             data={
                 "media_type": "REELS",
                 "video_url": video_url,
@@ -135,7 +147,7 @@ def publish_instagram_reel(
         status_code: Optional[str] = None
         while time.time() < deadline:
             poll_resp = requests.get(
-                f"{GRAPH_BASE}/{container_id}",
+                f"{graph_base}/{container_id}",
                 params={"fields": "status_code,status", "access_token": access_token},
                 timeout=20,
             )
@@ -153,7 +165,7 @@ def publish_instagram_reel(
 
         # 3. Publish Reel
         pub_resp = requests.post(
-            f"{GRAPH_BASE}/{ig_user_id}/media_publish",
+            f"{graph_base}/{ig_user_id}/media_publish",
             data={
                 "creation_id": container_id,
                 "access_token": access_token,
