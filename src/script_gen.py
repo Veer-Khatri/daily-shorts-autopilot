@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any, List
 
 import requests
-from google import genai
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
@@ -286,32 +285,16 @@ Production Requirements:
 7. Ensure all facts are accurate and engaging.{avoid_block}
 """
 
-    client = genai.Client(api_key=api_key)
-    candidate_models = [model]
-    if model != "gemini-3.5-flash-lite":
-        candidate_models.append("gemini-3.5-flash-lite")
+    from src.plugins.llm import call_gemini_structured
 
-    last_err: Exception | None = None
-    for candidate in candidate_models:
-        for attempt in range(1, 3):
-            try:
-                logger.info("Generating script with Gemini model: %s (attempt %d)", candidate, attempt)
-                interaction = client.interactions.create(
-                    model=candidate,
-                    input=prompt,
-                    response_format={
-                        "type": "text",
-                        "mime_type": "application/json",
-                        "schema": VideoScript.model_json_schema(),
-                    },
-                )
-                script = VideoScript.model_validate_json(interaction.output_text)
-                if not script.scenes:
-                    raise ValueError("Gemini returned an empty scenes list.")
-                _validate_script_safety(script)
-                return script
-            except Exception as exc:
-                logger.warning("Gemini model %s attempt %d failed: %s", candidate, attempt, exc)
-                last_err = exc
-
-    raise RuntimeError(f"All Gemini models failed: {last_err}")
+    script = call_gemini_structured(
+        api_key=api_key,
+        prompt=prompt,
+        schema_cls=VideoScript,
+        preferred_model=model,
+        fallback_model="gemini-3.5-flash-lite",
+    )
+    if not script.scenes:
+        raise ValueError("Gemini returned an empty scenes list.")
+    _validate_script_safety(script)
+    return script

@@ -57,7 +57,7 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           NICHE: ${{ vars.NICHE || 'Mind-blowing facts about science, space, psychology, and hidden history' }}
           CUSTOM_TOPIC: ${{ github.event.inputs.topic || '' }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-AndrewMultilingualNeural' }}
           ENABLE_YOUTUBE: ${{ vars.ENABLE_YOUTUBE || 'false' }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
