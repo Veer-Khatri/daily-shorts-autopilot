@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, List
 
@@ -189,6 +190,16 @@ def load_topic_context(history_file: Path, limit: int = 100) -> tuple[list[str],
     return recent_keys, most_watched, latest
 
 
+def has_posted_today(history_file: Path) -> bool:
+    """Return True if a scheduled video already succeeded today (UTC)."""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    data = _load_history_data(history_file)
+    for entry in reversed(data.get("topics", [])):
+        if entry.get("date_utc") == today and entry.get("published"):
+            return True
+    return False
+
+
 def record_topic(history_file: Path, script: VideoScript, published: dict[str, str]) -> None:
     """Append generated topic to history.json so it is never repeated."""
     data = _load_history_data(history_file)
@@ -197,6 +208,7 @@ def record_topic(history_file: Path, script: VideoScript, published: dict[str, s
         {
             "topic_key": script.topic_key,
             "title": script.title,
+            "date_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
             "published": published,
             "views": 0,
         }

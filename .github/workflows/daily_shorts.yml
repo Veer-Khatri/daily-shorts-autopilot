@@ -2,8 +2,10 @@ name: Daily Shorts Autopilot
 
 on:
   schedule:
-    # Runs every day at 13:00 UTC (6:30 PM IST). Adjust to your preferred posting time.
-    - cron: "0 13 * * *"
+    # Off-peak staggered cron times (avoids GitHub's :00 peak-hour drops; app guards to 1 post/day).
+    - cron: "17 12 * * *"
+    - cron: "23 13 * * *"
+    - cron: "41 14 * * *"
   workflow_dispatch:
     inputs:
       topic:

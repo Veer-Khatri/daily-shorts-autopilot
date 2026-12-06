@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,7 +20,13 @@ from src.plugins import (
 )
 from src.publishers.instagram import publish_instagram_reel
 from src.publishers.youtube import upload_youtube_short
-from src.script_gen import generate_script, load_topic_context, pop_next_queued_topic, record_topic
+from src.script_gen import (
+    generate_script,
+    has_posted_today,
+    load_topic_context,
+    pop_next_queued_topic,
+    record_topic,
+)
 from src.tts import synthesize_voiceover
 from src.video_builder import build_short_video
 
@@ -30,15 +37,30 @@ logging.basicConfig(
 logger = logging.getLogger("daily_shorts")
 
 
+def _write_step_summary(markdown: str) -> None:
+    summary_path = os.getenv("GITHUB_STEP_SUMMARY", "").strip()
+    if summary_path:
+        try:
+            with Path(summary_path).open("a", encoding="utf-8") as f:
+                f.write(markdown.rstrip() + "\n")
+        except OSError:
+            pass
+
+
 def run_pipeline(
     skip_publish: bool = False,
     keep_temp: bool = False,
     cli_topic: str | None = None,
-) -> Path:
+) -> Path | None:
     """Run the full end-to-end daily short video generation and publishing pipeline."""
     cfg = load_config()
     video_cfg = cfg.raw.get("video", {})
     caption_cfg = cfg.raw.get("captions", {})
+
+    if os.getenv("GITHUB_EVENT_NAME") == "schedule" and not skip_publish and has_posted_today(cfg.history_file):
+        logger.info("Already posted a scheduled short today (UTC); skipping backup cron trigger.")
+        _write_step_summary("### Daily Shorts Autopilot\nSkipped backup schedule trigger because today's video was already posted.")
+        return None
 
     run_id = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     run_temp = cfg.temp_dir / run_id
@@ -163,7 +185,16 @@ def run_pipeline(
 
         # 7. Record topic in history.json so it never repeats
         record_topic(cfg.history_file, script, published)
+        _write_step_summary(
+            f"### Daily Shorts Autopilot\n"
+            f"- **Title:** {script.title}\n"
+            f"- **Topic:** {script.topic_key}\n"
+            f"- **Published:** {published or 'local only'}\n"
+        )
         return output_mp4
+    except Exception as exc:
+        _write_step_summary(f"### Daily Shorts Autopilot Failed\n```\n{type(exc).__name__}: {exc}\n```")
+        raise
     finally:
         if not keep_temp and run_temp.exists():
             shutil.rmtree(run_temp, ignore_errors=True)
