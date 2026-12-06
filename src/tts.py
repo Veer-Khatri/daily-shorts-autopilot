@@ -171,7 +171,10 @@ async def _synthesize_async(
     for candidate in candidate_voices:
         for attempt in range(1, 3):
             try:
-                words, total_duration = await _synthesize_once(full_text, output_audio, candidate, rate)
+                words, total_duration = await asyncio.wait_for(
+                    _synthesize_once(full_text, output_audio, candidate, rate),
+                    timeout=45.0,
+                )
                 scene_timings = _align_scenes(scenes, words, total_duration)
                 return TTSResult(
                     audio_path=output_audio,

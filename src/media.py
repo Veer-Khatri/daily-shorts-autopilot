@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import random
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -50,13 +51,22 @@ BAD_WIKI_KEYWORDS = (
 )
 
 
-def _download_file(url: str, dest: Path) -> Path:
-    with requests.get(url, headers=HTTP_HEADERS, stream=True, timeout=60) as r:
+def _download_file(url: str, dest: Path, max_bytes: int = 40 * 1024 * 1024, max_seconds: float = 45.0) -> Path:
+    deadline = time.monotonic() + max_seconds
+    total = 0
+    with requests.get(url, headers=HTTP_HEADERS, stream=True, timeout=20) as r:
         r.raise_for_status()
         with dest.open("wb") as f:
             for chunk in r.iter_content(chunk_size=1024 * 64):
                 if chunk:
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise RuntimeError(f"Download exceeded {max_bytes} bytes limit: {url}")
+                    if time.monotonic() > deadline:
+                        raise TimeoutError(f"Download exceeded {max_seconds}s wall-clock limit: {url}")
                     f.write(chunk)
+    if total < 5_000:
+        raise RuntimeError(f"Downloaded file too small ({total} bytes): {url}")
     return dest
 
 
@@ -328,25 +338,28 @@ def fetch_scene_clips(
             ]
         )
 
+        dest: Optional[Path] = None
         for q in probe_queries:
-            if found:
+            if dest:
                 break
             for source_name, fn in search_pipeline:
                 try:
                     found = fn(q)
-                    if found:
-                        logger.info("Scene %d matched %s %s ('%s')", idx + 1, source_name, found[0], q)
-                        break
+                    if not found:
+                        continue
+                    uid, url, ext = found
+                    candidate_dest = clips_dir / f"scene_{idx:02d}{ext}"
+                    _download_file(url, candidate_dest)
+                    used_keys.add(uid)
+                    dest = candidate_dest
+                    logger.info("Scene %d matched %s %s ('%s')", idx + 1, source_name, uid, q)
+                    break
                 except Exception as exc:
-                    logger.debug("%s query '%s' failed: %s", source_name, q, exc)
+                    logger.warning("%s query '%s' failed: %s", source_name, q, exc)
 
-        if not found:
-            raise RuntimeError(f"Could not find any B-roll media for scene {idx + 1} ('{query}').")
+        if not dest:
+            raise RuntimeError(f"Could not find/download any B-roll media for scene {idx + 1} ('{query}').")
 
-        uid, url, ext = found
-        used_keys.add(uid)
-        dest = clips_dir / f"scene_{idx:02d}{ext}"
-        _download_file(url, dest)
         asset_paths.append(dest)
 
     return asset_paths

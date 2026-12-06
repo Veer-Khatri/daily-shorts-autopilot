@@ -28,6 +28,7 @@ permissions:
 jobs:
   generate-and-post:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
 
     steps:
       - name: Checkout repository
@@ -70,9 +71,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ "${{ github.event.inputs.no_publish }}" = "true" ]; then
-            python -m src.main --no-publish
+            python -u -m src.main --no-publish
           else
-            python -m src.main
+            python -u -m src.main
           fi
 
       - name: Upload generated video artifact

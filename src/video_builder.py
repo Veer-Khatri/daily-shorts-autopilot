@@ -31,9 +31,11 @@ def resolve_ffmpeg() -> str:
         ) from exc
 
 
-def _run_ffmpeg(cmd: list[str]) -> None:
+def _run_ffmpeg(cmd: list[str], timeout_s: int = 120) -> None:
+    if len(cmd) > 1 and "-nostdin" not in cmd:
+        cmd = [cmd[0], "-nostdin", *cmd[1:]]
     logger.debug("Running FFmpeg: %s", " ".join(cmd))
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s)
     if proc.returncode != 0:
         raise RuntimeError(f"FFmpeg failed (code {proc.returncode}):\n{proc.stderr[-2000:]}")
 
