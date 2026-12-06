@@ -151,33 +151,50 @@ def run_pipeline(
         )
         logger.info("Final video built: %s", output_mp4)
 
-        # 6. Publish to enabled platforms
+        # 6. Publish to enabled platforms (isolated so missing/failing platform never loses history)
         published: dict[str, str] = {}
+        publish_errors: list[str] = []
         if not skip_publish:
             if cfg.enable_youtube:
-                yt_url = upload_youtube_short(
-                    video_path=output_mp4,
-                    title=script.title,
-                    description=script.youtube_description,
-                    client_id=cfg.youtube_client_id,
-                    client_secret=cfg.youtube_client_secret,
-                    refresh_token=cfg.youtube_refresh_token,
-                    privacy_status=cfg.youtube_privacy_status,
-                    tags=script.tags or None,
-                )
-                published["youtube"] = yt_url
+                if not (cfg.youtube_client_id and cfg.youtube_client_secret and cfg.youtube_refresh_token):
+                    logger.warning("ENABLE_YOUTUBE is true, but YouTube OAuth secrets are missing; skipping YouTube.")
+                else:
+                    try:
+                        yt_url = upload_youtube_short(
+                            video_path=output_mp4,
+                            title=script.title,
+                            description=script.youtube_description,
+                            client_id=cfg.youtube_client_id,
+                            client_secret=cfg.youtube_client_secret,
+                            refresh_token=cfg.youtube_refresh_token,
+                            privacy_status=cfg.youtube_privacy_status,
+                            tags=script.tags or None,
+                        )
+                        published["youtube"] = yt_url
+                    except Exception as exc:
+                        logger.error("YouTube upload failed: %s", exc)
+                        publish_errors.append(f"YouTube: {exc}")
             else:
                 logger.info("YouTube upload skipped (ENABLE_YOUTUBE != true).")
 
             if cfg.enable_instagram:
-                ig_id = publish_instagram_reel(
-                    video_path=output_mp4,
-                    caption=script.instagram_caption,
-                    ig_user_id=cfg.ig_user_id,
-                    access_token=cfg.ig_access_token,
-                    temp_upload_provider=cfg.temp_upload_provider,
-                )
-                published["instagram"] = ig_id
+                if not (cfg.ig_user_id and cfg.ig_access_token):
+                    logger.warning(
+                        "ENABLE_INSTAGRAM is true, but IG_USER_ID / IG_ACCESS_TOKEN are not set yet; skipping Instagram."
+                    )
+                else:
+                    try:
+                        ig_id = publish_instagram_reel(
+                            video_path=output_mp4,
+                            caption=script.instagram_caption,
+                            ig_user_id=cfg.ig_user_id,
+                            access_token=cfg.ig_access_token,
+                            temp_upload_provider=cfg.temp_upload_provider,
+                        )
+                        published["instagram"] = ig_id
+                    except Exception as exc:
+                        logger.error("Instagram upload failed: %s", exc)
+                        publish_errors.append(f"Instagram: {exc}")
             else:
                 logger.info("Instagram upload skipped (ENABLE_INSTAGRAM != true).")
         else:
@@ -190,7 +207,10 @@ def run_pipeline(
             f"- **Title:** {script.title}\n"
             f"- **Topic:** {script.topic_key}\n"
             f"- **Published:** {published or 'local only'}\n"
+            + (f"- **Errors:** {'; '.join(publish_errors)}\n" if publish_errors else "")
         )
+        if publish_errors:
+            raise RuntimeError("; ".join(publish_errors))
         return output_mp4
     except Exception as exc:
         _write_step_summary(f"### Daily Shorts Autopilot Failed\n```\n{type(exc).__name__}: {exc}\n```")
