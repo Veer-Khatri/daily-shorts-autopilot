@@ -25,7 +25,7 @@ from src.script_gen import (
     pop_next_queued_topic,
 )
 from src.tts import synthesize_voiceover
-from src.video_builder import build_short_video, resolve_ffmpeg
+from src.video_builder import build_2d_animated_video, build_short_video, resolve_ffmpeg
 
 
 def _make_synthetic_clip(ffmpeg: str, dest: Path, color: str, duration: float = 4.0) -> None:
@@ -53,9 +53,33 @@ def main() -> None:
     print(f"Resolved FFmpeg: {ffmpeg}")
 
     scenes = [
-        Scene(narration="Did you know octopuses actually have three hearts?", pexels_query="octopus ocean"),
-        Scene(narration="Two pump blood to the gills, while the third pumps to the body.", pexels_query="deep sea"),
-        Scene(narration="Even stranger, that third heart stops beating when they swim.", pexels_query="coral reef"),
+        Scene(
+            narration="Did you know octopuses actually have three hearts?",
+            pexels_query="octopus ocean",
+            visual_theme="ocean",
+            primary_icon="octopus",
+            secondary_icons=["water", "fish", "sparkles"],
+            motion_style="float",
+            callout_badge="3 HEARTS",
+        ),
+        Scene(
+            narration="Two pump blood to the gills, while the third pumps to the body.",
+            pexels_query="deep sea",
+            visual_theme="body",
+            primary_icon="red heart",
+            secondary_icons=["drop", "sparkles"],
+            motion_style="pulse",
+            callout_badge="BLUE BLOOD",
+        ),
+        Scene(
+            narration="Even stranger, that third heart stops beating when they swim.",
+            pexels_query="coral reef",
+            visual_theme="space",
+            primary_icon="rocket",
+            secondary_icons=["star", "planet"],
+            motion_style="bounce",
+            callout_badge="SWIMMING",
+        ),
     ]
 
     with tempfile.TemporaryDirectory() as td:
@@ -70,12 +94,12 @@ def main() -> None:
         assert _contains_disallowed_content("nude beach") is True
         assert _contains_disallowed_content("How quantum clocks work") is False
         load_topic_context(cfg.history_file)
-        assert len(BUILTIN_PLUGINS) == 5
+        assert len(BUILTIN_PLUGINS) == 6
         wiki = fetch_wikipedia_evidence(["Octopus"], max_articles=1)
         assert "Octopus" in wiki or len(wiki) > 50
         trends = fetch_trending_topics(max_items=3)
         assert isinstance(trends, list)
-        print(f"Topic queue, safety filter & 7-plugin suite OK (trends={len(trends)})")
+        print(f"Topic queue, safety filter & 8-plugin suite OK (trends={len(trends)})")
 
         audio_path = tmp / "voice.mp3"
         tts_res = synthesize_voiceover(scenes, audio_path, voice=cfg.tts_voice, rate=cfg.tts_rate)
@@ -97,23 +121,23 @@ def main() -> None:
             _make_synthetic_clip(ffmpeg, c, color)
             clips.append(c)
 
-        out_mp4 = tmp / "final_short.mp4"
-        build_short_video(
-            clip_paths=clips,
+        out_2d_mp4 = tmp / "final_2d_short.mp4"
+        build_2d_animated_video(
+            scenes=scenes,
             scene_timings=tts_res.scene_timings,
             voiceover_path=audio_path,
             subtitles_ass=ass_path,
-            output_mp4=out_mp4,
-            temp_dir=tmp / "build",
+            output_mp4=out_2d_mp4,
+            temp_dir=tmp / "build_2d",
             music_dir=cfg.music_dir,
             video_cfg=cfg.raw.get("video", {}),
         )
-        size_kb = out_mp4.stat().st_size / 1024
-        print(f"Final MP4 built OK: {out_mp4.name} ({size_kb:.1f} KB)")
-        assert size_kb > 20
+        size_2d_kb = out_2d_mp4.stat().st_size / 1024
+        print(f"Final 2D MP4 built OK: {out_2d_mp4.name} ({size_2d_kb:.1f} KB)")
+        assert size_2d_kb > 20
 
         # Inspect output stream info with ffmpeg -i
-        probe = subprocess.run([ffmpeg, "-i", str(out_mp4)], capture_output=True, text=True)
+        probe = subprocess.run([ffmpeg, "-i", str(out_2d_mp4)], capture_output=True, text=True)
         info = probe.stderr
         assert "1080x1920" in info, f"Expected 1080x1920 in output:\n{info}"
         assert "Audio: aac" in info, f"Expected AAC audio in output:\n{info}"

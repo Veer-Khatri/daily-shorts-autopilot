@@ -28,7 +28,7 @@ from src.script_gen import (
     record_topic,
 )
 from src.tts import synthesize_voiceover
-from src.video_builder import build_short_video
+from src.video_builder import build_2d_animated_video, build_short_video
 
 logging.basicConfig(
     level=logging.INFO,
@@ -118,15 +118,7 @@ def run_pipeline(
             len(tts_result.scene_timings),
         )
 
-        # 3. Download unique HD stock B-roll per scene (Pixabay / Pexels / keyless fallback)
-        clip_paths = fetch_scene_clips(
-            scenes=script.scenes,
-            temp_dir=run_temp,
-            pexels_api_key=cfg.pexels_api_key,
-            pixabay_api_key=cfg.pixabay_api_key,
-        )
-
-        # 4. Generate animated Hormozi-style ASS captions
+        # 3. Generate animated Hormozi-style ASS captions
         ass_path = run_temp / "captions.ass"
         generate_ass_subtitles(
             words=tts_result.words,
@@ -136,19 +128,41 @@ def run_pipeline(
             caption_cfg=caption_cfg,
         )
 
-        # 5. Assemble final 9:16 MP4
+        # 4. Assemble final 9:16 MP4 (2D vector animation mode by default, or stock_broll)
         output_mp4 = cfg.output_dir / f"short_{run_id}.mp4"
-        build_short_video(
-            clip_paths=clip_paths,
-            scene_timings=tts_result.scene_timings,
-            voiceover_path=tts_result.audio_path,
-            subtitles_ass=ass_path,
-            output_mp4=output_mp4,
-            temp_dir=run_temp,
-            music_dir=cfg.music_dir,
-            video_cfg=video_cfg,
-            enable_sound_designer=bool(plugins_cfg.get("sound_designer", {}).get("enabled", True)),
-        )
+        visual_mode = str(video_cfg.get("visual_mode", "2d_animation")).strip().lower()
+        enable_sd = bool(plugins_cfg.get("sound_designer", {}).get("enabled", True))
+        if visual_mode == "2d_animation":
+            logger.info("Rendering 2D vector animation background...")
+            build_2d_animated_video(
+                scenes=script.scenes,
+                scene_timings=tts_result.scene_timings,
+                voiceover_path=tts_result.audio_path,
+                subtitles_ass=ass_path,
+                output_mp4=output_mp4,
+                temp_dir=run_temp,
+                music_dir=cfg.music_dir,
+                video_cfg=video_cfg,
+                enable_sound_designer=enable_sd,
+            )
+        else:
+            clip_paths = fetch_scene_clips(
+                scenes=script.scenes,
+                temp_dir=run_temp,
+                pexels_api_key=cfg.pexels_api_key,
+                pixabay_api_key=cfg.pixabay_api_key,
+            )
+            build_short_video(
+                clip_paths=clip_paths,
+                scene_timings=tts_result.scene_timings,
+                voiceover_path=tts_result.audio_path,
+                subtitles_ass=ass_path,
+                output_mp4=output_mp4,
+                temp_dir=run_temp,
+                music_dir=cfg.music_dir,
+                video_cfg=video_cfg,
+                enable_sound_designer=enable_sd,
+            )
         logger.info("Final video built: %s", output_mp4)
 
         # 6. Publish to enabled platforms (isolated so missing/failing platform never loses history)

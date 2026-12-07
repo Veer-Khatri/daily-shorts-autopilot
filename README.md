@@ -14,10 +14,11 @@ Fully automated daily short-video generator & publisher for **YouTube Shorts** a
    - **Hook Optimizer** (`hook_optimizer.py`): Sharpens the opening 3-second hook and Shorts title for higher retention.
    - **Retention Pacer** (`retention_pacer.py`): Splits long scenes into crisp ~3s visual cuts.
    - **B-Roll Enhancer** (`broll_enhancer.py`): Converts abstract scene concepts into vivid photographic/cinematic search queries.
+   - **Storyboard 2D** (`storyboard_2d.py`): Directs custom 2D vector characters, props, themes, motion styles, and callout badges for every scene.
    - **SEO Optimizer** (`seo_optimizer.py`): Generates topic-specific YouTube discovery tags and engagement CTAs.
    - **Sound Designer** (`sound_designer.py`): Auto-fetches free CC0/public-domain ambient instrumental background music (when `assets/music/` is empty) and applies studio voice EQ/compression.
 4. **Neural Voiceover + Word Timings** (`src/tts.py`): Uses **`edge-tts`** (free Microsoft neural voices, no API key needed) and extracts exact word-level timestamps.
-5. **Vertical HD B-Roll** (`src/media.py`): Searches **Pixabay**, **Pexels**, **NASA HD Video Library**, **Internet Archive**, and **filtered Wikimedia Commons** (excluding diagrams/maps, applying 4 dynamic Ken Burns motion patterns to photos).
+5. **Custom 2D Vector Animation Engine** (`src/animator_2d.py`): Default `visual_mode: "2d_animation"` renders multi-layer animated 2D vector scenes (`1080x1920` @ `30 fps`) with animated waves/stars/hills, spring pop-in vector characters from Iconify (`resvg-py`), callout badges, and a top retention progress bar (or switch `visual_mode: "stock_broll"` in `config.yaml` for stock clips).
 6. **Animated Captions & Editing** (`src/captions.py`, `src/video_builder.py`): Generates Hormozi-style active-word gold highlighted `.ass` subtitles and assembles a `1080x1920` 30fps H.264 `.mp4` using **FFmpeg** (plus optional royalty-free music from `assets/music/`).
 7. **Auto-Publishing**:
    - **YouTube Shorts** (`src/publishers/youtube.py`): YouTube Data API v3.

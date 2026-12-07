@@ -1,6 +1,7 @@
 # Daily Shorts Autopilot Configuration
 
 video:
+  visual_mode: "2d_animation"   # "2d_animation" (custom 2D vector graphics) or "stock_broll"
   width: 1080
   height: 1920
   fps: 30
@@ -36,6 +37,8 @@ plugins:
   retention_pacer:
     enabled: true
   broll_enhancer:
+    enabled: false
+  storyboard_2d:
     enabled: true
   seo_optimizer:
     enabled: true

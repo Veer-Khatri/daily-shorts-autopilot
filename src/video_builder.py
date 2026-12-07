@@ -9,7 +9,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from src.animator_2d import render_2d_animation_track
 from src.plugins.sound_designer import ensure_background_music
+from src.script_gen import Scene
 from src.tts import SceneTiming
 
 logger = logging.getLogger(__name__)
@@ -55,6 +57,122 @@ def _pick_music_track(music_dir: Path) -> Path | None:
     return random.choice(tracks) if tracks else None
 
 
+def _finalize_video(
+    visual_track: Path,
+    scene_timings: list[SceneTiming],
+    voiceover_path: Path,
+    subtitles_ass: Path,
+    output_mp4: Path,
+    temp_dir: Path,
+    music_dir: Path,
+    video_cfg: dict[str, Any] | None = None,
+    enable_sound_designer: bool = True,
+) -> Path:
+    """Mix studio voiceover + background music, burn ASS captions, and encode final 9:16 MP4."""
+    cfg = video_cfg or {}
+    music_vol_db = float(cfg.get("music_volume_db", -22))
+    ffmpeg = resolve_ffmpeg()
+
+    total_duration = scene_timings[-1].end
+    music_track = ensure_background_music(music_dir, temp_dir) if enable_sound_designer else _pick_music_track(music_dir)
+    ass_escaped = _escape_ffmpeg_filter_path(subtitles_ass)
+    voice_fx = "highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=50,dynaudnorm=f=150:g=15"
+
+    cmd_final = [ffmpeg, "-y", "-i", str(visual_track), "-i", str(voiceover_path)]
+    if music_track:
+        logger.info("Mixing background music: %s", music_track.name)
+        cmd_final.extend(["-stream_loop", "-1", "-i", str(music_track)])
+        fade_start = max(0.0, total_duration - 1.5)
+        filter_complex = (
+            f"[0:v]ass='{ass_escaped}'[vout];"
+            f"[1:a]{voice_fx}[voice];"
+            f"[2:a]volume={music_vol_db}dB,afade=t=out:st={fade_start:.2f}:d=1.5[bgm];"
+            "[voice][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]"
+        )
+        map_audio = "[aout]"
+    else:
+        filter_complex = (
+            f"[0:v]ass='{ass_escaped}'[vout];"
+            f"[1:a]{voice_fx}[aout]"
+        )
+        map_audio = "[aout]"
+
+    cmd_final.extend(
+        [
+            "-filter_complex",
+            filter_complex,
+            "-map",
+            "[vout]",
+            "-map",
+            map_audio,
+            "-t",
+            f"{total_duration:.3f}",
+            "-c:v",
+            "libx264",
+            "-profile:v",
+            "high",
+            "-pix_fmt",
+            "yuv420p",
+            "-preset",
+            "medium",
+            "-crf",
+            "20",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-ar",
+            "44100",
+            "-movflags",
+            "+faststart",
+            str(output_mp4),
+        ]
+    )
+    _run_ffmpeg(cmd_final)
+    return output_mp4
+
+
+def build_2d_animated_video(
+    scenes: list[Scene],
+    scene_timings: list[SceneTiming],
+    voiceover_path: Path,
+    subtitles_ass: Path,
+    output_mp4: Path,
+    temp_dir: Path,
+    music_dir: Path,
+    video_cfg: dict[str, Any] | None = None,
+    enable_sound_designer: bool = True,
+) -> Path:
+    """Render 2D animated scenes, mix audio/BGM, burn ASS captions, and output 9:16 MP4."""
+    cfg = video_cfg or {}
+    width = int(cfg.get("width", 1080))
+    height = int(cfg.get("height", 1920))
+    fps = int(cfg.get("fps", 30))
+
+    ffmpeg = resolve_ffmpeg()
+    visual_track = temp_dir / "visual_2d.mp4"
+    render_2d_animation_track(
+        scenes=scenes,
+        scene_timings=scene_timings,
+        output_visual_mp4=visual_track,
+        ffmpeg_exe=ffmpeg,
+        width=width,
+        height=height,
+        fps=fps,
+    )
+    return _finalize_video(
+        visual_track=visual_track,
+        scene_timings=scene_timings,
+        voiceover_path=voiceover_path,
+        subtitles_ass=subtitles_ass,
+        output_mp4=output_mp4,
+        temp_dir=temp_dir,
+        music_dir=music_dir,
+        video_cfg=video_cfg,
+        enable_sound_designer=enable_sound_designer,
+    )
+
+
 def build_short_video(
     clip_paths: list[Path],
     scene_timings: list[SceneTiming],
@@ -74,7 +192,6 @@ def build_short_video(
     width = int(cfg.get("width", 1080))
     height = int(cfg.get("height", 1920))
     fps = int(cfg.get("fps", 30))
-    music_vol_db = float(cfg.get("music_volume_db", -22))
 
     ffmpeg = resolve_ffmpeg()
     seg_dir = temp_dir / "segments"
@@ -94,16 +211,12 @@ def build_short_video(
             frames = max(15, int(round(timing.duration * fps)) + fps)
             motion_mode = idx % 4
             if motion_mode == 0:
-                # Smooth zoom-in
                 zp = f"z='min(zoom+0.0010,1.18)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
             elif motion_mode == 1:
-                # Smooth zoom-out
                 zp = f"z='if(lte(zoom,1.0),1.16,max(1.0,zoom-0.0009))':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
             elif motion_mode == 2:
-                # Gentle pan right with subtle zoom
                 zp = f"z='1.12':d={frames}:x='(iw-iw/zoom)*(on/{frames})':y='ih/2-(ih/zoom/2)'"
             else:
-                # Gentle pan left with subtle zoom
                 zp = f"z='1.12':d={frames}:x='(iw-iw/zoom)*(1-on/{frames})':y='ih/2-(ih/zoom/2)'"
 
             vf_img = (
@@ -176,61 +289,14 @@ def build_short_video(
         ]
     )
 
-    # 3. Mix voiceover (with studio EQ/compression) + background music, burn ASS captions, encode MP4
-    total_duration = scene_timings[-1].end
-    music_track = ensure_background_music(music_dir, temp_dir) if enable_sound_designer else _pick_music_track(music_dir)
-    ass_escaped = _escape_ffmpeg_filter_path(subtitles_ass)
-    voice_fx = "highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=50,dynaudnorm=f=150:g=15"
-
-    cmd_final = [ffmpeg, "-y", "-i", str(visual_track), "-i", str(voiceover_path)]
-    if music_track:
-        logger.info("Mixing background music: %s", music_track.name)
-        cmd_final.extend(["-stream_loop", "-1", "-i", str(music_track)])
-        fade_start = max(0.0, total_duration - 1.5)
-        filter_complex = (
-            f"[0:v]ass='{ass_escaped}'[vout];"
-            f"[1:a]{voice_fx}[voice];"
-            f"[2:a]volume={music_vol_db}dB,afade=t=out:st={fade_start:.2f}:d=1.5[bgm];"
-            "[voice][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]"
-        )
-        map_audio = "[aout]"
-    else:
-        filter_complex = (
-            f"[0:v]ass='{ass_escaped}'[vout];"
-            f"[1:a]{voice_fx}[aout]"
-        )
-        map_audio = "[aout]"
-
-    cmd_final.extend(
-        [
-            "-filter_complex",
-            filter_complex,
-            "-map",
-            "[vout]",
-            "-map",
-            map_audio,
-            "-t",
-            f"{total_duration:.3f}",
-            "-c:v",
-            "libx264",
-            "-profile:v",
-            "high",
-            "-pix_fmt",
-            "yuv420p",
-            "-preset",
-            "medium",
-            "-crf",
-            "20",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-ar",
-            "44100",
-            "-movflags",
-            "+faststart",
-            str(output_mp4),
-        ]
+    return _finalize_video(
+        visual_track=visual_track,
+        scene_timings=scene_timings,
+        voiceover_path=voiceover_path,
+        subtitles_ass=subtitles_ass,
+        output_mp4=output_mp4,
+        temp_dir=temp_dir,
+        music_dir=music_dir,
+        video_cfg=video_cfg,
+        enable_sound_designer=enable_sound_designer,
     )
-    _run_ffmpeg(cmd_final)
-    return output_mp4

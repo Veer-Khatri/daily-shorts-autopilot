@@ -47,6 +47,26 @@ class Scene(BaseModel):
     pexels_query: str = Field(
         description="2-4 concrete visual keywords for searching stock media (e.g., 'deep ocean jellyfish', 'astronaut space earth', 'brain neurons glowing')."
     )
+    visual_theme: str = Field(
+        default="science",
+        description="2D animation backdrop theme: space, ocean, nature, science, history, body, tech, or mystery.",
+    )
+    primary_icon: str = Field(
+        default="",
+        description="Single concrete 2D vector subject keyword (e.g., 'cow', 'brain', 'rocket', 'octopus', 'clock').",
+    )
+    secondary_icons: List[str] = Field(
+        default_factory=list,
+        description="2 to 3 supporting 2D vector prop keywords (e.g., ['herb', 'leaf', 'sparkles']).",
+    )
+    motion_style: str = Field(
+        default="float",
+        description="2D hero animation style: float, pulse, bounce, glide, or orbit.",
+    )
+    callout_badge: str = Field(
+        default="",
+        description="Short 1-3 word uppercase visual label for the scene (e.g., '4 CHAMBERS', '3 HEARTS'), or empty.",
+    )
 
 
 class VideoScript(BaseModel):

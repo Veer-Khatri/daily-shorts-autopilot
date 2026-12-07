@@ -42,6 +42,7 @@ def run_script_plugins(
         "hook_optimizer",
         "retention_pacer",
         "broll_enhancer",
+        "storyboard_2d",
         "seo_optimizer",
     ]
 

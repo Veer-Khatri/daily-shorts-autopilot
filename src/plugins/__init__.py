@@ -7,6 +7,7 @@ from src.plugins.hook_optimizer import HookOptimizerPlugin
 from src.plugins.retention_pacer import RetentionPacerPlugin
 from src.plugins.seo_optimizer import SEOOptimizerPlugin
 from src.plugins.sound_designer import ensure_background_music
+from src.plugins.storyboard_2d import Storyboard2DPlugin
 from src.plugins.trend_scout import fetch_trending_topics
 
 BUILTIN_PLUGINS = {
@@ -14,6 +15,7 @@ BUILTIN_PLUGINS = {
     "hook_optimizer": HookOptimizerPlugin,
     "retention_pacer": RetentionPacerPlugin,
     "broll_enhancer": BRollEnhancerPlugin,
+    "storyboard_2d": Storyboard2DPlugin,
     "seo_optimizer": SEOOptimizerPlugin,
 }
 
@@ -26,6 +28,7 @@ __all__ = [
     "HookOptimizerPlugin",
     "RetentionPacerPlugin",
     "BRollEnhancerPlugin",
+    "Storyboard2DPlugin",
     "SEOOptimizerPlugin",
     "fetch_trending_topics",
     "ensure_background_music",
