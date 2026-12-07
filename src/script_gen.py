@@ -67,6 +67,10 @@ class Scene(BaseModel):
         default="",
         description="Short 1-3 word uppercase visual label for the scene (e.g., '4 CHAMBERS', '3 HEARTS'), or empty.",
     )
+    foreground_svg: str = Field(
+        default="",
+        description="Optional custom transparent-background 2D vector SVG illustration (viewBox='0 0 900 900').",
+    )
 
 
 class VideoScript(BaseModel):

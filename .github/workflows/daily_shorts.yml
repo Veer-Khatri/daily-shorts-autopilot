@@ -40,10 +40,13 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install FFmpeg and caption fonts
+      - name: Ensure FFmpeg and caption fonts
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          if ! command -v ffmpeg >/dev/null 2>&1 || [ ! -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf ]; then
+            timeout 60 sudo apt-get update || true
+            timeout 90 sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core || true
+          fi
+          ffmpeg -version | head -n 2 || true
 
       - name: Install Python dependencies
         run: |

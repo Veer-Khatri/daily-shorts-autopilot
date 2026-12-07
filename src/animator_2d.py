@@ -307,13 +307,16 @@ def render_2d_animation_track(
         top_rgb, bot_rgb, accent, secondary, glow = THEME_PALETTES[theme]
 
         backdrop = _make_gradient_backdrop(width, height, top_rgb, bot_rgb, glow)
-        hero_svg = _fetch_iconify_svg(scene.primary_icon or scene.pexels_query, svg_cache)
-        hero_sprite = _rasterize_svg(hero_svg, 460)
-
-        prop_sprites: list[Image.Image] = []
-        for prop_q in (scene.secondary_icons or ["sparkles", "star"])[:3]:
-            prop_svg = _fetch_iconify_svg(prop_q, svg_cache)
-            prop_sprites.append(_rasterize_svg(prop_svg, 150))
+        if (scene.foreground_svg or "").strip():
+            hero_sprite = _rasterize_svg(scene.foreground_svg, 840)
+            prop_sprites: list[Image.Image] = []
+        else:
+            hero_svg = _fetch_iconify_svg(scene.primary_icon or scene.pexels_query, svg_cache)
+            hero_sprite = _rasterize_svg(hero_svg, 460)
+            prop_sprites = []
+            for prop_q in (scene.secondary_icons or ["sparkles", "star"])[:3]:
+                prop_svg = _fetch_iconify_svg(prop_q, svg_cache)
+                prop_sprites.append(_rasterize_svg(prop_svg, 150))
 
         stars = [
             (
@@ -390,9 +393,12 @@ def render_2d_animation_track(
             canvas = prep.backdrop.copy()
             _draw_theme_scenery(canvas, prep, local_t, width, height)
 
-            # Soft shadow under hero
+            # Soft shadow under hero (sized cleanly for custom 840px scene vs fallback icon)
             draw = ImageDraw.Draw(canvas, "RGBA")
-            draw.ellipse((380, 965, 700, 1015), fill=(0, 0, 0, 75))
+            if prep.hero_sprite.width >= 700:
+                draw.ellipse((280, 1130, 800, 1175), fill=(0, 0, 0, 75))
+            else:
+                draw.ellipse((380, 965, 700, 1015), fill=(0, 0, 0, 75))
 
             # Hero sprite with spring pop-in + continuous motion
             pop = _spring_scale(local_t, 0.45)
