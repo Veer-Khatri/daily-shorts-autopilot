@@ -151,6 +151,7 @@ def run_pipeline(
                 temp_dir=run_temp,
                 pexels_api_key=cfg.pexels_api_key,
                 pixabay_api_key=cfg.pixabay_api_key,
+                broll_style=cfg.broll_style,
             )
             build_short_video(
                 clip_paths=clip_paths,
@@ -162,6 +163,7 @@ def run_pipeline(
                 music_dir=cfg.music_dir,
                 video_cfg=video_cfg,
                 enable_sound_designer=enable_sd,
+                broll_style=cfg.broll_style,
             )
         logger.info("Final video built: %s", output_mp4)
 

@@ -27,6 +27,7 @@ class AppConfig:
     pixabay_api_key: str
     niche: str
     custom_topic: str
+    broll_style: str
     tts_voice: str
     tts_rate: str
 
@@ -65,6 +66,7 @@ def load_config(config_path: Path | None = None) -> AppConfig:
 
     paths_cfg = raw.get("paths", {})
     content_cfg = raw.get("content", {})
+    video_cfg = raw.get("video", {})
 
     output_dir = (PROJECT_ROOT / paths_cfg.get("output_dir", "output")).resolve()
     temp_dir = (PROJECT_ROOT / paths_cfg.get("temp_dir", "tmp")).resolve()
@@ -93,6 +95,7 @@ def load_config(config_path: Path | None = None) -> AppConfig:
             ),
         ).strip(),
         custom_topic=os.getenv("CUSTOM_TOPIC", "").strip(),
+        broll_style=(os.getenv("BROLL_STYLE", "") or str(video_cfg.get("broll_style", "realistic"))).strip() or "realistic",
         tts_voice=os.getenv("TTS_VOICE", content_cfg.get("voice", "en-US-AndrewMultilingualNeural")).strip(),
         tts_rate=os.getenv("TTS_RATE", content_cfg.get("voice_rate", "+5%")).strip(),
         enable_youtube=_as_bool(os.getenv("ENABLE_YOUTUBE"), False),

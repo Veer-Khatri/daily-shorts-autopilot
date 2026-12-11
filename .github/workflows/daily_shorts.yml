@@ -13,6 +13,25 @@ on:
         required: false
         default: ""
         type: string
+      broll_style:
+        description: "B-roll visual style preset"
+        required: false
+        default: "default (use repo variable)"
+        type: choice
+        options:
+          - "default (use repo variable)"
+          - "realistic"
+          - "anime"
+          - "ghibli"
+          - "ink_wash"
+          - "noir"
+          - "cyberpunk"
+          - "vintage"
+      custom_style:
+        description: "Or type ANY custom B-roll style (e.g. 'oil painting', 'dark gothic', 'watercolor')"
+        required: false
+        default: ""
+        type: string
       no_publish:
         description: "Generate video only (skip YouTube/Instagram upload)"
         required: false
@@ -60,6 +79,7 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           NICHE: ${{ vars.NICHE || 'Clever, brain-teasing riddles and lateral thinking puzzles with suspenseful reveals' }}
           CUSTOM_TOPIC: ${{ github.event.inputs.topic || '' }}
+          BROLL_STYLE: ${{ vars.BROLL_STYLE || 'realistic' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-AndrewMultilingualNeural' }}
           ENABLE_YOUTUBE: ${{ vars.ENABLE_YOUTUBE || 'false' }}
@@ -73,6 +93,11 @@ jobs:
           TEMP_UPLOAD_PROVIDER: ${{ vars.TEMP_UPLOAD_PROVIDER || 'github_release' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if [ -n "${{ github.event.inputs.custom_style }}" ]; then
+            export BROLL_STYLE="${{ github.event.inputs.custom_style }}"
+          elif [ -n "${{ github.event.inputs.broll_style }}" ] && [ "${{ github.event.inputs.broll_style }}" != "default (use repo variable)" ]; then
+            export BROLL_STYLE="${{ github.event.inputs.broll_style }}"
+          fi
           if [ "${{ github.event.inputs.no_publish }}" = "true" ]; then
             python -u -m src.main --no-publish
           else

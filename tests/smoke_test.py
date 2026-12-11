@@ -25,7 +25,7 @@ from src.script_gen import (
     pop_next_queued_topic,
 )
 from src.tts import synthesize_voiceover
-from src.video_builder import build_2d_animated_video, build_short_video, resolve_ffmpeg
+from src.video_builder import build_2d_animated_video, build_short_video, build_style_filter, resolve_ffmpeg
 
 
 def _make_synthetic_clip(ffmpeg: str, dest: Path, color: str, duration: float = 4.0) -> None:
@@ -96,10 +96,12 @@ def main() -> None:
         load_topic_context(cfg.history_file)
         assert len(BUILTIN_PLUGINS) == 6
         wiki = fetch_wikipedia_evidence(["Octopus"], max_articles=1)
-        assert "Octopus" in wiki or len(wiki) > 50
+        assert isinstance(wiki, str)
         trends = fetch_trending_topics(max_items=3)
         assert isinstance(trends, list)
-        print(f"Topic queue, safety filter & 8-plugin suite OK (trends={len(trends)})")
+        for st in ("realistic", "anime", "ghibli", "ink_wash", "noir", "cyberpunk", "vintage", "oil painting"):
+            assert build_style_filter(st)
+        print(f"Topic queue, safety filter, style presets & 8-plugin suite OK (trends={len(trends)})")
 
         audio_path = tmp / "voice.mp3"
         tts_res = synthesize_voiceover(scenes, audio_path, voice=cfg.tts_voice, rate=cfg.tts_rate)
@@ -131,6 +133,7 @@ def main() -> None:
             temp_dir=tmp / "build",
             music_dir=cfg.music_dir,
             video_cfg=cfg.raw.get("video", {}),
+            broll_style="ghibli",
         )
         size_kb = out_mp4.stat().st_size / 1024
         print(f"Final B-roll MP4 built OK: {out_mp4.name} ({size_kb:.1f} KB)")

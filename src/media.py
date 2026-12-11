@@ -124,13 +124,19 @@ def _pick_best_pixabay_file(videos_dict: dict) -> Optional[str]:
     return None
 
 
-def _search_pixabay(api_key: str, query: str, used_keys: set[str]) -> Optional[tuple[str, str, str]]:
+def _search_pixabay(
+    api_key: str,
+    query: str,
+    used_keys: set[str],
+    video_type: str = "all",
+) -> Optional[tuple[str, str, str]]:
     resp = requests.get(
         PIXABAY_SEARCH_URL,
         headers=HTTP_HEADERS,
         params={
             "key": api_key,
             "q": query,
+            "video_type": video_type,
             "per_page": 15,
             "order": "popular",
             "safesearch": "true",
@@ -318,6 +324,7 @@ def fetch_scene_clips(
     temp_dir: Path,
     pexels_api_key: str = "",
     pixabay_api_key: str = "",
+    broll_style: str = "realistic",
 ) -> list[Path]:
     """Download one unique HD visual asset per scene, preferring real video clips before motion-animated photos."""
     clips_dir = temp_dir / "clips"
@@ -339,9 +346,16 @@ def fetch_scene_clips(
 
         found: Optional[tuple[str, str, str]] = None
 
+        style_l = (broll_style or "").lower()
+        prefer_anim = any(k in style_l for k in ("anime", "ghibli", "cartoon", "2d", "animation"))
+
         search_pipeline = []
         if pixabay_api_key:
-            search_pipeline.append(("Pixabay", lambda q: _search_pixabay(pixabay_api_key, q, used_keys)))
+            if prefer_anim:
+                search_pipeline.append(
+                    ("PixabayAnim", lambda q: _search_pixabay(pixabay_api_key, q, used_keys, video_type="animation"))
+                )
+            search_pipeline.append(("Pixabay", lambda q: _search_pixabay(pixabay_api_key, q, used_keys, video_type="all")))
         if pexels_api_key:
             search_pipeline.append(("Pexels", lambda q: _search_pexels(pexels_api_key, q, used_keys)))
 

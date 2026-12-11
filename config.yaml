@@ -2,6 +2,7 @@
 
 video:
   visual_mode: "stock_broll"    # "stock_broll" (Pixabay/Pexels HD clips) or "2d_animation"
+  broll_style: "realistic"      # Any style: realistic, anime, ghibli, ink_wash, noir, cyberpunk, vintage, or custom text
   visual_style: "ink_wash"      # Used when visual_mode is "2d_animation"
   width: 1080
   height: 1920

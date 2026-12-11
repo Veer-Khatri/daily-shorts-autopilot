@@ -31,16 +31,24 @@ class BRollEnhancerPlugin:
         if not ctx.cfg.gemini_api_key:
             return script
 
+        style = (ctx.cfg.broll_style or "realistic").strip()
+        style_note = (
+            f"Target visual style is '{style}' — pick scenic, moody, atmospheric stock-footage keywords "
+            f"that pair naturally with a '{style}' aesthetic."
+            if style.lower() not in {"realistic", "normal", "default"}
+            else ""
+        )
         scene_lines = "\n".join(
             f"{i}. Narration: {s.narration} | Current query: {s.pexels_query}"
             for i, s in enumerate(script.scenes)
         )
-        prompt = f"""Upgrade these B-roll search queries so stock video & photo libraries return stunning, cinematic vertical visuals (never diagrams, text slides, or abstract concepts).
+        prompt = f"""Upgrade these B-roll search queries so stock video libraries (Pixabay/Pexels) return stunning, atmospheric vertical visuals (never diagrams or text slides).
+{style_note}
 
 Rules:
 - Return exactly {len(script.scenes)} queries, one per scene in order.
 - Each query must be 2 to 4 concrete visual English words (objects, places, nature, people, space, animals, architecture, weather, close-ups).
-- Good examples: "earth from space", "ocean waves sunset", "tokyo neon rain", "ancient stone temple", "fire sparks dark", "microscope cells glowing".
+- Good examples: "misty pine forest", "glowing lantern night", "ocean waves sunset", "tokyo neon rain", "ancient stone temple", "fire sparks dark".
 - Bad examples: "human psychology", "memory concept", "economic growth", "scientific theory".
 
 Scenes:

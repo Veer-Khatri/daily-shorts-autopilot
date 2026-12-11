@@ -173,6 +173,41 @@ def build_2d_animated_video(
     )
 
 
+def build_style_filter(broll_style: str = "realistic") -> str:
+    """Return FFmpeg video filter chain matching the requested B-roll aesthetic."""
+    s = (broll_style or "realistic").strip().lower()
+    if any(k in s for k in ("ghibli", "watercolor", "painterly", "pastel")):
+        return (
+            "hqdn3d=6:6:8:8,gblur=sigma=0.5,"
+            "colorbalance=rs=0.06:gs=0.05:bs=-0.04:rm=0.04:gm=0.05:bm=0.02,"
+            "eq=saturation=1.28:contrast=1.06:brightness=0.02"
+        )
+    if any(k in s for k in ("anime", "cartoon", "cel", "manga")):
+        return (
+            "hqdn3d=5:5:6:6,unsharp=5:5:1.1:5:5:0.0,"
+            "eq=saturation=1.42:contrast=1.18:brightness=-0.02"
+        )
+    if any(k in s for k in ("ink", "sumi", "sketch", "charcoal")):
+        return (
+            "hqdn3d=5:5:6:6,hue=s=0.14,"
+            "colorbalance=rs=0.05:gs=0.03:bs=-0.05,"
+            "eq=contrast=1.35:brightness=0.02,vignette=PI/4"
+        )
+    if any(k in s for k in ("noir", "black and white", "monochrome", "bw")):
+        return "hue=s=0.0,eq=contrast=1.36:brightness=-0.04,vignette=PI/4"
+    if any(k in s for k in ("cyber", "neon", "synthwave", "sci-fi")):
+        return (
+            "eq=saturation=1.48:contrast=1.22:brightness=-0.04,"
+            "colorbalance=bs=0.16:rs=0.08:gm=-0.06"
+        )
+    if any(k in s for k in ("vintage", "retro", "film", "16mm", "sepia")):
+        return (
+            "colorbalance=rs=0.11:gs=0.04:bs=-0.11,"
+            "noise=alls=8:allf=t,eq=contrast=1.10:saturation=0.92,vignette=PI/4"
+        )
+    return "eq=brightness=-0.04:contrast=1.08:saturation=1.08"
+
+
 def build_short_video(
     clip_paths: list[Path],
     scene_timings: list[SceneTiming],
@@ -183,6 +218,7 @@ def build_short_video(
     music_dir: Path,
     video_cfg: dict[str, Any] | None = None,
     enable_sound_designer: bool = True,
+    broll_style: str = "realistic",
 ) -> Path:
     """Assemble normalized clips, audio, music, and burned-in captions into 9:16 MP4."""
     if len(clip_paths) != len(scene_timings):
@@ -197,13 +233,15 @@ def build_short_video(
     seg_dir = temp_dir / "segments"
     seg_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Normalize each clip (video or still image with varied Ken Burns motion) to 1080x1920, 30fps
+    # 1. Normalize each clip (video or still image with varied Ken Burns motion) + apply visual style filter
+    style_fx = build_style_filter(broll_style)
+    logger.info("Applying B-roll style filter '%s': %s", broll_style, style_fx)
     image_exts = {".jpg", ".jpeg", ".png", ".webp"}
     segment_paths: list[Path] = []
     vf_video = (
         f"scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,"
         f"crop={width}:{height},setsar=1,fps={fps},"
-        "eq=brightness=-0.04:contrast=1.08:saturation=1.08,format=yuv420p"
+        f"{style_fx},format=yuv420p"
     )
     for idx, (clip, timing) in enumerate(zip(clip_paths, scene_timings)):
         seg_out = seg_dir / f"seg_{idx:02d}.mp4"
@@ -222,7 +260,7 @@ def build_short_video(
             vf_img = (
                 f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},"
                 f"zoompan={zp}:s={width}x{height}:fps={fps},"
-                "eq=brightness=-0.04:contrast=1.08:saturation=1.08,format=yuv420p"
+                f"{style_fx},format=yuv420p"
             )
             cmd = [
                 ffmpeg,
