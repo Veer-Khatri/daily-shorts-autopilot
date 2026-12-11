@@ -9,26 +9,12 @@ on:
   workflow_dispatch:
     inputs:
       topic:
-        description: "Optional custom topic for this video (leave blank for audience-driven autopilot)"
+        description: "1. Video topic (e.g. 'shadow riddle', 'space facts' — leave blank for autopilot)"
         required: false
         default: ""
         type: string
-      broll_style:
-        description: "B-roll visual style preset"
-        required: false
-        default: "default (use repo variable)"
-        type: choice
-        options:
-          - "default (use repo variable)"
-          - "realistic"
-          - "anime"
-          - "ghibli"
-          - "ink_wash"
-          - "noir"
-          - "cyberpunk"
-          - "vintage"
-      custom_style:
-        description: "Or type ANY custom B-roll style (e.g. 'oil painting', 'dark gothic', 'watercolor')"
+      style:
+        description: "2. B-roll style (type any: realistic, anime, ghibli, ink_wash, noir, cyberpunk, vintage)"
         required: false
         default: ""
         type: string
@@ -93,10 +79,8 @@ jobs:
           TEMP_UPLOAD_PROVIDER: ${{ vars.TEMP_UPLOAD_PROVIDER || 'github_release' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -n "${{ github.event.inputs.custom_style }}" ]; then
-            export BROLL_STYLE="${{ github.event.inputs.custom_style }}"
-          elif [ -n "${{ github.event.inputs.broll_style }}" ] && [ "${{ github.event.inputs.broll_style }}" != "default (use repo variable)" ]; then
-            export BROLL_STYLE="${{ github.event.inputs.broll_style }}"
+          if [ -n "${{ github.event.inputs.style }}" ]; then
+            export BROLL_STYLE="${{ github.event.inputs.style }}"
           fi
           if [ "${{ github.event.inputs.no_publish }}" = "true" ]; then
             python -u -m src.main --no-publish
