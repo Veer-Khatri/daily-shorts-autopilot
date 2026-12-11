@@ -121,23 +121,23 @@ def main() -> None:
             _make_synthetic_clip(ffmpeg, c, color)
             clips.append(c)
 
-        out_2d_mp4 = tmp / "final_2d_short.mp4"
-        build_2d_animated_video(
-            scenes=scenes,
+        out_mp4 = tmp / "final_short.mp4"
+        build_short_video(
+            clip_paths=clips,
             scene_timings=tts_res.scene_timings,
             voiceover_path=audio_path,
             subtitles_ass=ass_path,
-            output_mp4=out_2d_mp4,
-            temp_dir=tmp / "build_2d",
+            output_mp4=out_mp4,
+            temp_dir=tmp / "build",
             music_dir=cfg.music_dir,
             video_cfg=cfg.raw.get("video", {}),
         )
-        size_2d_kb = out_2d_mp4.stat().st_size / 1024
-        print(f"Final 2D MP4 built OK: {out_2d_mp4.name} ({size_2d_kb:.1f} KB)")
-        assert size_2d_kb > 20
+        size_kb = out_mp4.stat().st_size / 1024
+        print(f"Final B-roll MP4 built OK: {out_mp4.name} ({size_kb:.1f} KB)")
+        assert size_kb > 20
 
         # Inspect output stream info with ffmpeg -i
-        probe = subprocess.run([ffmpeg, "-i", str(out_2d_mp4)], capture_output=True, text=True)
+        probe = subprocess.run([ffmpeg, "-i", str(out_mp4)], capture_output=True, text=True)
         info = probe.stderr
         assert "1080x1920" in info, f"Expected 1080x1920 in output:\n{info}"
         assert "Audio: aac" in info, f"Expected AAC audio in output:\n{info}"

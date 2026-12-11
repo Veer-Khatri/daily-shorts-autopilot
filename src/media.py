@@ -115,10 +115,11 @@ def _search_pexels(api_key: str, query: str, used_keys: set[str]) -> Optional[tu
 # Pixabay Video API (instant free key at https://pixabay.com/api/docs/)
 # ---------------------------------------------------------------------------
 def _pick_best_pixabay_file(videos_dict: dict) -> Optional[str]:
-    for tier in ("medium", "large", "small"):
+    for tier in ("large", "medium", "small"):
         entry = videos_dict.get(tier) or {}
         url = entry.get("url")
-        if url:
+        size = int(entry.get("size") or 0)
+        if url and (size == 0 or size <= 40 * 1024 * 1024):
             return str(url)
     return None
 
@@ -127,13 +128,30 @@ def _search_pixabay(api_key: str, query: str, used_keys: set[str]) -> Optional[t
     resp = requests.get(
         PIXABAY_SEARCH_URL,
         headers=HTTP_HEADERS,
-        params={"key": api_key, "q": query, "per_page": 15, "safesearch": "true"},
+        params={
+            "key": api_key,
+            "q": query,
+            "per_page": 15,
+            "order": "popular",
+            "safesearch": "true",
+        },
         timeout=20,
     )
     resp.raise_for_status()
     hits = resp.json().get("hits", [])
-    random.shuffle(hits)
-    for hit in hits:
+    # Prefer top-relevant hits, prioritizing portrait clips and HD resolution
+    def rank_hit(h: dict) -> tuple[int, int]:
+        vids = h.get("videos", {})
+        sample = vids.get("large") or vids.get("medium") or {}
+        w = int(sample.get("width") or 0)
+        ht = int(sample.get("height") or 0)
+        is_portrait = 1 if ht >= w and ht > 0 else 0
+        is_hd = 1 if max(w, ht) >= 1080 else 0
+        return (is_portrait, is_hd)
+
+    top_hits = hits[:6]
+    top_hits.sort(key=rank_hit, reverse=True)
+    for hit in top_hits + hits[6:]:
         uid = f"pixabay:{hit.get('id')}"
         if uid in used_keys:
             continue
@@ -339,10 +357,11 @@ def fetch_scene_clips(
         )
 
         dest: Optional[Path] = None
-        for q in probe_queries:
+        # Try each provider across all probe queries in priority order so Pixabay/Pexels aren't bypassed by fallback sources
+        for source_name, fn in search_pipeline:
             if dest:
                 break
-            for source_name, fn in search_pipeline:
+            for q in probe_queries:
                 try:
                     found = fn(q)
                     if not found:

@@ -201,7 +201,7 @@ def build_short_video(
     image_exts = {".jpg", ".jpeg", ".png", ".webp"}
     segment_paths: list[Path] = []
     vf_video = (
-        f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,"
         f"crop={width}:{height},setsar=1,fps={fps},"
         "eq=brightness=-0.04:contrast=1.08:saturation=1.08,format=yuv420p"
     )
