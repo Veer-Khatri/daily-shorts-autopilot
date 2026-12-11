@@ -38,8 +38,9 @@ class HookOptimizerPlugin:
         prompt = f"""Sharpen the 3-second opening hook and title for this short video.
 
 Rules:
-- Keep Scene 1 strictly factual, clean, and family-friendly (no exaggeration or fake claims).
+- Keep Scene 1 strictly factual/consistent, clean, and family-friendly (no exaggeration or fake claims).
 - Opening hook must be 6 to 13 words long, punchy, spoken naturally, and create an immediate curiosity gap.
+- If this is a riddle or puzzle, NEVER spoil or reveal the answer in Scene 1 or in the Title.
 - Never start with "Did you know", "Have you ever", "In this video", or "Hello".
 - Title must be under 65 characters and end with #Shorts.
 

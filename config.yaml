@@ -1,7 +1,8 @@
 # Daily Shorts Autopilot Configuration
 
 video:
-  visual_mode: "2d_animation"   # "2d_animation" (custom 2D vector graphics) or "stock_broll"
+  visual_mode: "2d_animation"   # "2d_animation" (custom 2D graphics) or "stock_broll"
+  visual_style: "ink_wash"      # "ink_wash" (Sumi-e watercolor) or "vector_flat"
   width: 1080
   height: 1920
   fps: 30
@@ -22,7 +23,7 @@ captions:
   margin_bottom: 430              # Safe zone above Shorts/Reels UI
 
 content:
-  default_niche: "Mind-blowing facts about science, space, psychology, and hidden history"
+  default_niche: "Clever, brain-teasing riddles and lateral thinking puzzles with suspenseful reveals"
   language: "English"
   voice: "en-US-AndrewMultilingualNeural"
   voice_rate: "+5%"

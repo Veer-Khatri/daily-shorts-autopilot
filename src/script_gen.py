@@ -291,9 +291,22 @@ Pick an angle with strong broad curiosity and viral binge-watch potential so vie
             topic_directive = f"""TOPIC SELECTION:
 Pick 1 viral, curiosity-driven topic inside this niche: "{niche}"."""
 
+    is_riddle = any(kw in f"{niche} {custom_topic or ''}".lower() for kw in ("riddle", "puzzle", "brain teaser", "mystery"))
+    if is_riddle:
+        riddle_block = """
+RIDDLE & PUZZLE STRUCTURE (MANDATORY):
+- Scene 1: Open with a bold challenge hook (e.g., "Most people miss this ancient riddle on the first try."). NEVER reveal or hint at the answer in Scene 1 or in the Title.
+- Scenes 2 to 3: Present the riddle clues clearly and poetically so every detail matters.
+- Scene 4: Give the viewer a brief suspenseful thinking cue (e.g., "Pause right here if you need a few more seconds to solve it.").
+- Final 1-2 scenes: Reveal the clever answer cleanly and explain why every clue points directly to it.
+- Pick a genuinely clever, fair, logical riddle (lateral thinking, detective mystery, wordplay, or classic logic puzzle)."""
+    else:
+        riddle_block = ""
+
     prompt = f"""You are an elite viral short-form video producer for YouTube Shorts and Instagram Reels.
 
 {topic_directive}
+{riddle_block}
 
 STRICT CONTENT SAFETY POLICY (MANDATORY):
 - Keep everything 100% clean, respectful, family-friendly, and advertiser-safe.
@@ -304,9 +317,9 @@ Production Requirements:
 2. Break the script into {min_scenes} to {max_scenes} scenes.
 3. Scene 1 MUST immediately open with an intriguing, scroll-stopping curiosity hook (no "Hello guys", no "In today's video", no meta-intros).
 4. Every scene narration must be crisp, vivid, accurate, and easy to follow with spoken captions (avoid obscure acronyms or raw symbols like % — write "percent").
-5. End the final scene with a surprising twist, memorable takeaway, or thought-provoking closing line.
+5. End the final scene with a surprising twist, memorable takeaway, or satisfying reveal.
 6. Each scene's `pexels_query` must be 2 to 4 simple, visual English keywords that exist in stock media libraries (e.g., "lightning storm clouds", "clock gears closeup", "mountain night stars"). Avoid abstract words like "irony" or "quantum".
-7. Ensure all facts are accurate and engaging.{avoid_block}
+7. Ensure all facts/logic are accurate and engaging.{avoid_block}
 """
 
     from src.plugins.llm import call_gemini_structured

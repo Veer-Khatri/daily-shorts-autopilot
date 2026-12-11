@@ -108,22 +108,39 @@ class FactCheckerPlugin:
             return script
 
         script_dump = "\n".join(f"Scene {i}: {s.narration}" for i, s in enumerate(script.scenes))
+        is_riddle = any(kw in f"{ctx.cfg.niche} {script.topic_key} {script.title}".lower() for kw in ("riddle", "puzzle", "mystery"))
 
-        # 1. Extract Wikipedia search queries for claims
-        queries = call_gemini_structured(
-            api_key=ctx.cfg.gemini_api_key,
-            prompt=f"Extract 2 to 4 concise Wikipedia search queries to verify the facts in this script:\n\nTitle: {script.title}\n{script_dump}",
-            schema_cls=ClaimQueries,
-            preferred_model="gemini-3.5-flash-lite",
-            fallback_model=ctx.cfg.gemini_model,
-        ).queries
+        if is_riddle:
+            verify_prompt = f"""You are a strict logic & consistency editor for riddle and puzzle Shorts.
+Review every scene below to make sure the riddle is 100% logically consistent, fair, and solvable, and that any real-world facts mentioned are true.
 
-        # 2. Fetch live Wikipedia evidence
-        evidence = fetch_wikipedia_evidence(queries)
-        logger.info("Fact-checker fetched %d chars of Wikipedia reference data.", len(evidence))
+Rules:
+- Fictional riddle setups are expected — do NOT flag fictional scenarios as "false".
+- DO flag and fix any logical contradiction where the final answer fails to match a clue in an earlier scene, or where a real-world scientific/math fact is wrong.
+- Keep everything clean, family-friendly, and non-vulgar.
+- Never spoil the final answer in Scene 1.
+- If a scene is already consistent, set `is_accurate=true` and return the original narration unchanged.
 
-        # 3. Verify and fix any inaccurate/exaggerated scenes
-        verify_prompt = f"""You are a strict fact-checker for educational short-form videos.
+Title: {script.title}
+Scenes:
+{script_dump}
+"""
+        else:
+            # 1. Extract Wikipedia search queries for claims
+            queries = call_gemini_structured(
+                api_key=ctx.cfg.gemini_api_key,
+                prompt=f"Extract 2 to 4 concise Wikipedia search queries to verify the facts in this script:\n\nTitle: {script.title}\n{script_dump}",
+                schema_cls=ClaimQueries,
+                preferred_model="gemini-3.5-flash-lite",
+                fallback_model=ctx.cfg.gemini_model,
+            ).queries
+
+            # 2. Fetch live Wikipedia evidence
+            evidence = fetch_wikipedia_evidence(queries)
+            logger.info("Fact-checker fetched %d chars of Wikipedia reference data.", len(evidence))
+
+            # 3. Verify and fix any inaccurate/exaggerated scenes
+            verify_prompt = f"""You are a strict fact-checker for educational short-form videos.
 Review every scene below against the Wikipedia reference excerpts AND established scientific/historical consensus.
 
 Rules:

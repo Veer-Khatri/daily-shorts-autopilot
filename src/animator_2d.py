@@ -35,7 +35,7 @@ QUERY_SYNONYMS = {
     "nutrients": "sparkles",
 }
 
-# Rich Kurzgesagt-inspired color palettes: (bg_top, bg_bottom, accent, secondary, glow)
+# Rich Kurzgesagt-inspired & Sumi-e Ink Wash palettes: (bg_top, bg_bottom, accent, secondary, glow)
 THEME_PALETTES: dict[str, tuple[tuple[int, int, int], tuple[int, int, int], tuple[int, int, int], tuple[int, int, int], tuple[int, int, int]]] = {
     "space": ((8, 10, 34), (30, 20, 72), (56, 189, 248), (168, 85, 247), (99, 102, 241)),
     "ocean": ((4, 24, 48), (10, 78, 108), (34, 211, 238), (16, 185, 129), (14, 165, 233)),
@@ -45,7 +45,14 @@ THEME_PALETTES: dict[str, tuple[tuple[int, int, int], tuple[int, int, int], tupl
     "body": ((34, 10, 28), (78, 18, 54), (251, 113, 133), (244, 63, 94), (236, 72, 153)),
     "tech": ((9, 14, 28), (22, 34, 58), (34, 211, 238), (129, 140, 248), (6, 182, 212)),
     "mystery": ((18, 8, 40), (48, 16, 98), (192, 132, 252), (244, 114, 182), (147, 51, 234)),
+    # Traditional Sumi-e Ink Wash palettes
+    "ink_parchment": ((240, 231, 212), (216, 200, 174), (185, 28, 28), (44, 42, 39), (255, 250, 240)),
+    "ink_mist": ((228, 235, 239), (192, 206, 216), (45, 90, 96), (31, 41, 55), (245, 250, 255)),
+    "ink_bamboo": ((231, 238, 224), (196, 210, 186), (63, 98, 18), (32, 40, 32), (244, 250, 238)),
+    "ink_midnight": ((24, 28, 36), (44, 52, 66), (220, 38, 38), (241, 235, 220), (148, 163, 184)),
+    "ink_sunset": ((242, 226, 202), (214, 182, 144), (180, 83, 9), (48, 32, 22), (255, 240, 214)),
 }
+LIGHT_INK_THEMES = {"ink_parchment", "ink_mist", "ink_bamboo", "ink_sunset"}
 
 FALLBACK_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">'
@@ -144,8 +151,9 @@ def _make_gradient_backdrop(
     bot_rgb: tuple[int, int, int],
     glow_rgb: tuple[int, int, int],
     stage_y: int = 720,
+    ink_paper: bool = False,
 ) -> Image.Image:
-    """Create a smooth vertical gradient backdrop with radial center glow using NumPy."""
+    """Create a smooth vertical gradient (or textured rice-paper scroll for ink wash) using NumPy."""
     y_ratio = np.linspace(0.0, 1.0, height, dtype=np.float32)[:, None, None]
     top = np.array(top_rgb, dtype=np.float32)[None, None, :]
     bot = np.array(bot_rgb, dtype=np.float32)[None, None, :]
@@ -155,7 +163,17 @@ def _make_gradient_backdrop(
     dist_sq = ((xx - width * 0.5) / (width * 0.55)) ** 2 + ((yy - stage_y) / (height * 0.28)) ** 2
     glow_mask = np.clip(1.0 - dist_sq, 0.0, 1.0) ** 2.2
     glow = np.array(glow_rgb, dtype=np.float32)[None, None, :]
-    bg = np.clip(bg + glow_mask[:, :, None] * glow * 0.35, 0, 255).astype(np.uint8)
+
+    if ink_paper:
+        # Subtle warm rice-paper fiber texture + soft tea-stained edge vignette
+        rng = np.random.default_rng(7)
+        grain = rng.normal(0.0, 4.5, size=(height // 2, width // 2, 1)).astype(np.float32)
+        grain_full = np.repeat(np.repeat(grain, 2, axis=0), 2, axis=1)
+        edge_dist = ((xx - width * 0.5) / (width * 0.62)) ** 2 + ((yy - height * 0.5) / (height * 0.58)) ** 2
+        vignette = np.clip(edge_dist, 0.0, 1.4)[:, :, None] * 26.0
+        bg = np.clip(bg + glow_mask[:, :, None] * glow * 0.16 + grain_full - vignette, 0, 255).astype(np.uint8)
+    else:
+        bg = np.clip(bg + glow_mask[:, :, None] * glow * 0.35, 0, 255).astype(np.uint8)
     return Image.fromarray(bg, mode="RGB")
 
 
@@ -193,6 +211,45 @@ def _draw_theme_scenery(
     theme = prep.scene.visual_theme if prep.scene.visual_theme in THEME_PALETTES else "science"
     acc = prep.accent
     sec = prep.secondary
+
+    if theme.startswith("ink_"):
+        is_light = theme in LIGHT_INK_THEMES
+        ink_col = (28, 27, 25) if is_light else (226, 232, 240)
+        # Soft layered Sumi-e misty mountain silhouettes along lower horizon
+        for layer, base_y, amp, alpha in (
+            (0, 1520, 68, 22),
+            (1, 1620, 52, 34),
+            (2, 1730, 38, 52),
+        ):
+            pts = [(0, height)]
+            for x in range(0, width + 50, 50):
+                y = (
+                    base_y
+                    + math.sin(x * 0.0045 + layer * 1.9 + local_t * 0.12) * amp
+                    + math.cos(x * 0.011 - layer) * (amp * 0.35)
+                )
+                pts.append((x, int(y)))
+            pts.append((width, height))
+            draw.polygon(pts, fill=(*ink_col, alpha))
+
+        # Drifting translucent mist bands across background
+        for i in range(3):
+            mx = ((i * 460 + local_t * (22 + i * 7)) % (width + 420)) - 210
+            my = 360 + i * 190
+            draw.rounded_rectangle((mx, my, mx + 340, my + 48), radius=24, fill=(*ink_col, 14))
+
+        # Floating ink motes / embers
+        for bx, by, br, phase in prep.stars[:16]:
+            cur_y = (by - local_t * (38 + br * 6)) % height
+            cur_x = bx + math.sin(local_t * 1.4 + phase) * 16
+            alpha = int(38 + 45 * (0.5 + 0.5 * math.sin(local_t * 1.8 + phase)))
+            mote_col = acc if (phase > 4.2) else ink_col
+            draw.ellipse((cur_x - br, cur_y - br, cur_x + br, cur_y + br), fill=(*mote_col, alpha))
+
+        # Soft charcoal wash strip behind caption zone on light paper so white+gold captions stay high-contrast
+        if is_light:
+            draw.rounded_rectangle((44, 1385, width - 44, 1585), radius=36, fill=(24, 22, 20, 155))
+        return
 
     if theme == "space" or theme == "mystery":
         # Twinkling starfield
@@ -306,7 +363,7 @@ def render_2d_animation_track(
         theme = scene.visual_theme if scene.visual_theme in THEME_PALETTES else "science"
         top_rgb, bot_rgb, accent, secondary, glow = THEME_PALETTES[theme]
 
-        backdrop = _make_gradient_backdrop(width, height, top_rgb, bot_rgb, glow)
+        backdrop = _make_gradient_backdrop(width, height, top_rgb, bot_rgb, glow, ink_paper=theme.startswith("ink_"))
         if (scene.foreground_svg or "").strip():
             hero_sprite = _rasterize_svg(scene.foreground_svg, 840)
             prop_sprites: list[Image.Image] = []
@@ -433,7 +490,7 @@ def render_2d_animation_track(
                 prot = math.sin(local_t * 1.8 + p_idx) * 8.0
                 _paste_centered_scaled(canvas, prop_sprite, px, py, p_scale, prot)
 
-            # Callout badge pill near top
+            # Callout badge pill near top (traditional vermilion seal style for ink wash)
             badge = (prep.scene.callout_badge or "").strip()
             if badge:
                 badge_alpha = int(255 * min(1.0, local_t / 0.25))
@@ -441,10 +498,13 @@ def render_2d_animation_track(
                 pw = max(220, tw + 70)
                 px0 = (width - pw) // 2
                 py0 = 185 - int(18 * (1.0 - min(1.0, local_t / 0.25)))
+                is_light_ink = prep.scene.visual_theme in LIGHT_INK_THEMES
+                badge_fill = (28, 25, 23, int(badge_alpha * 0.88)) if is_light_ink else (10, 15, 30, int(badge_alpha * 0.78))
+                badge_radius = 12 if prep.scene.visual_theme.startswith("ink_") else 37
                 draw.rounded_rectangle(
                     (px0, py0, px0 + pw, py0 + 74),
-                    radius=37,
-                    fill=(10, 15, 30, int(badge_alpha * 0.78)),
+                    radius=badge_radius,
+                    fill=badge_fill,
                     outline=(*prep.accent, badge_alpha),
                     width=4,
                 )
@@ -458,7 +518,8 @@ def render_2d_animation_track(
 
             # Top retention progress bar
             prog = min(1.0, max(0.0, t / max(0.1, total_duration)))
-            draw.rounded_rectangle((48, 42, width - 48, 54), radius=6, fill=(255, 255, 255, 45))
+            track_col = (28, 27, 25, 55) if prep.scene.visual_theme in LIGHT_INK_THEMES else (255, 255, 255, 45)
+            draw.rounded_rectangle((48, 42, width - 48, 54), radius=6, fill=track_col)
             fill_x = 48 + int((width - 96) * prog)
             if fill_x > 54:
                 draw.rounded_rectangle((48, 42, fill_x, 54), radius=6, fill=(*prep.accent, 235))

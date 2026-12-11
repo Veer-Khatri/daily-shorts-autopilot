@@ -1,4 +1,4 @@
-"""2D Storyboard Plugin: directs themes, motions, and custom Gemini-drawn 2D vector SVGs per scene."""
+"""2D Storyboard Plugin: directs themes, motions, and custom 2D vector/ink-wash SVGs per scene."""
 
 from __future__ import annotations
 
@@ -16,16 +16,17 @@ from src.script_gen import Scene, VideoScript
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_THEMES = {"space", "ocean", "nature", "science", "history", "body", "tech", "mystery"}
+VECTOR_THEMES = {"space", "ocean", "nature", "science", "history", "body", "tech", "mystery"}
+INK_THEMES = {"ink_parchment", "ink_mist", "ink_bamboo", "ink_midnight", "ink_sunset"}
 ALLOWED_MOTIONS = {"float", "pulse", "bounce", "glide", "orbit"}
 
 
 class Scene2DSpec(BaseModel):
     visual_theme: str = Field(
-        description="One of: space, ocean, nature, science, history, body, tech, mystery."
+        description="Theme name from the allowed list in the prompt."
     )
     primary_icon: str = Field(
-        description="1-2 simple concrete English nouns as fallback icon (e.g., 'cow', 'brain', 'earth', 'rocket')."
+        description="1-2 simple concrete English nouns as fallback icon (e.g., 'lantern', 'key', 'owl', 'door')."
     )
     secondary_icons: List[str] = Field(
         description="2 concrete 1-word fallback props (e.g., ['leaf', 'sparkles'])."
@@ -34,7 +35,7 @@ class Scene2DSpec(BaseModel):
         description="One of: float, pulse, bounce, glide, orbit."
     )
     callout_badge: str = Field(
-        description="Short punchy 1-3 word uppercase visual label summarizing this scene (e.g., '4 COMPARTMENTS', '3 HEARTS')."
+        description="Short punchy 1-3 word uppercase visual label summarizing this scene (e.g., 'THE RIDDLE', 'THINK FAST', 'THE ANSWER')."
     )
 
 
@@ -48,7 +49,6 @@ def _extract_valid_svg(raw_text: str) -> str:
     if start == -1 or end == -1:
         raise ValueError("No <svg>...</svg> block found in model output.")
     svg = raw_text[start : end + 6].strip()
-    # Validate renderability with resvg_py
     png_bytes = resvg_py.svg_to_bytes(svg, width=256, height=256)
     if len(png_bytes) < 500:
         raise ValueError("Rendered SVG produced empty image.")
@@ -60,11 +60,12 @@ def _generate_scene_svg(
     preferred_model: str,
     title: str,
     scene_idx: int,
+    total_scenes: int,
     scene: Scene,
     theme: str,
-    badge: str,
+    visual_style: str,
 ) -> str:
-    """Generate a custom Kurzgesagt-style 2D vector SVG illustration for a single scene."""
+    """Generate a custom 2D SVG illustration (Ink Wash Sumi-e or Flat Vector) for a single scene."""
     client = genai.Client(
         api_key=api_key,
         http_options={
@@ -72,19 +73,31 @@ def _generate_scene_svg(
             "retry_options": {"attempts": 2, "initial_delay": 1.0, "max_delay": 4.0},
         },
     )
-    prompt = f"""Draw a vibrant, clean, Kurzgesagt / TED-Ed style 2D flat-vector SVG illustration that visually depicts this exact scene.
+
+    if visual_style == "ink_wash":
+        style_block = """Draw a traditional East Asian Sumi-e ink wash and watercolor brush painting as an SVG illustration.
+ART STYLE RULES:
+- Use expressive tapered black/charcoal calligraphy brush strokes (#1C1B19, #292524) with varying stroke widths and round caps.
+- Layer soft translucent grey, slate, indigo, or warm sepia ink-wash clouds/shadows using <defs><filter id="wash"><feGaussianBlur stdDeviation="8"/></filter></defs> and opacity 0.2 to 0.55.
+- Add subtle ink-splatter dots and 1 restrained focal pigment accent (e.g., vermilion crimson #B91C1C, warm amber glow #D97706, or muted jade #3F6212) — NO neon or harsh plastic colors.
+- If this is an early riddle clue scene (before the final reveal), depict the mystery/clues atmospherically WITHOUT spoiling the answer."""
+    else:
+        style_block = """Draw a vibrant, clean, Kurzgesagt / TED-Ed style 2D flat-vector SVG illustration.
+ART STYLE RULES:
+- Bold outlines, soft gradients/glows, and rich flat colors."""
+
+    prompt = f"""{style_block}
 
 Video Title: {title}
-Scene {scene_idx + 1} Narration: "{scene.narration}"
-Visual Theme: {theme}
+Scene {scene_idx + 1} of {total_scenes} Narration: "{scene.narration}"
+Backdrop Theme: {theme}
 
 STRICT SVG RULES:
 1. Output ONLY valid <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900">...</svg> XML (no markdown backticks, no explanation).
-2. TRANSPARENT BACKGROUND ONLY: Do NOT draw a full 900x900 background rectangle (the animated backdrop renders behind it).
-3. Center the main characters/objects/diagram cleanly inside x=80..820, y=80..820 with bold outlines, soft gradients/glows, and rich flat colors.
-4. Illustrate the ACTUAL subject of the narration (e.g., cartoon cow eating grass, cutaway of 4 labeled stomach chambers, glowing microbes breaking down fibers, animated arrows showing food flow, etc.).
-5. Keep any text labels inside the diagram ultra-short (1-2 words max, crisp sans-serif, high contrast). NEVER draw header title pills, duplicate badges, or bottom subtitle boxes inside the SVG.
-6. Ensure clean valid XML (close all tags, escape '&' as '&amp;')."""
+2. TRANSPARENT BACKGROUND ONLY: Do NOT draw a full 900x900 background rectangle (the animated paper/sky backdrop renders behind it).
+3. Center the main scene/characters/objects cleanly inside x=80..820, y=80..820.
+4. Keep any text labels inside the art ultra-short (1-2 words max) or omit text entirely. NEVER draw header title pills, duplicate badges, or bottom subtitle boxes inside the SVG.
+5. Ensure valid XML (close all tags, escape '&' as '&amp;', unique filter/gradient IDs)."""
 
     models: list[str] = []
     for m in ["gemini-3.5-flash-lite", preferred_model, *DEFAULT_MODEL_CHAIN]:
@@ -101,7 +114,7 @@ STRICT SVG RULES:
 
 
 class Storyboard2DPlugin:
-    """Plans cohesive 2D themes/motions and generates custom 2D vector SVG scenes."""
+    """Plans cohesive 2D themes/motions and generates custom 2D Ink Wash or Vector SVG scenes."""
 
     name = "storyboard_2d"
 
@@ -109,18 +122,23 @@ class Storyboard2DPlugin:
         if not ctx.cfg.gemini_api_key or not script.scenes:
             return script
 
+        visual_style = str(ctx.cfg.raw.get("video", {}).get("visual_style", "ink_wash")).strip().lower()
+        allowed_themes = INK_THEMES if visual_style == "ink_wash" else VECTOR_THEMES
+        default_theme = "ink_parchment" if visual_style == "ink_wash" else "science"
+        themes_csv = ", ".join(sorted(allowed_themes))
+
         scenes_text = "\n".join(
             f"{i}. Narration: {s.narration}" for i, s in enumerate(script.scenes)
         )
-        prompt = f"""Design a clean, colorful 2D vector animation storyboard for each of these {len(script.scenes)} scenes.
+        prompt = f"""Design a cohesive 2D animation storyboard ({visual_style} style) for each of these {len(script.scenes)} scenes.
 
 Rules:
 - Return exactly {len(script.scenes)} scene specs in order.
-- `visual_theme` MUST be one of: space, ocean, nature, science, history, body, tech, mystery.
+- `visual_theme` MUST be one of: {themes_csv}.
 - `primary_icon` MUST be a simple concrete real-world object/animal/symbol (1-2 words).
 - `secondary_icons` MUST be 2 simple concrete props.
 - `motion_style` MUST be one of: float, pulse, bounce, glide, orbit.
-- `callout_badge` MUST be a short 1-3 word uppercase key fact label.
+- `callout_badge` MUST be a short 1-3 word uppercase visual label (e.g., "THE RIDDLE", "CLUE #1", "THINK FAST", "THE ANSWER"). For riddles, NEVER spoil the answer in early badges.
 
 Title: {script.title}
 Scenes:
@@ -139,8 +157,8 @@ Scenes:
         specs: list[tuple[int, Scene, str, str, list[str], str, str]] = []
         for idx, (s, spec) in enumerate(zip(script.scenes, plan.scenes)):
             theme = spec.visual_theme.strip().lower()
-            if theme not in ALLOWED_THEMES:
-                theme = "science"
+            if theme not in allowed_themes:
+                theme = default_theme
             motion = spec.motion_style.strip().lower()
             if motion not in ALLOWED_MOTIONS:
                 motion = "float"
@@ -150,8 +168,8 @@ Scenes:
                 (idx, s, theme, spec.primary_icon.strip() or s.pexels_query, sec or ["sparkles", "star"], motion, badge)
             )
 
-        # Generate custom 2D SVG illustration per scene concurrently
         svgs: dict[int, str] = {}
+        total_scenes = len(specs)
         with ThreadPoolExecutor(max_workers=3) as pool:
             futures = {
                 pool.submit(
@@ -160,11 +178,12 @@ Scenes:
                     ctx.cfg.gemini_model,
                     script.title,
                     idx,
+                    total_scenes,
                     s,
                     theme,
-                    badge,
+                    visual_style,
                 ): idx
-                for idx, s, theme, _, _, _, badge in specs
+                for idx, s, theme, _, _, _, _ in specs
             }
             for fut, idx in futures.items():
                 try:
@@ -193,7 +212,8 @@ Scenes:
             )
 
         logger.info(
-            "Storyboard 2D generated custom vector SVGs for %d/%d scenes.",
+            "Storyboard 2D (%s) generated custom SVGs for %d/%d scenes.",
+            visual_style,
             custom_count,
             len(new_scenes),
         )

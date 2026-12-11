@@ -58,7 +58,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          NICHE: ${{ vars.NICHE || 'Mind-blowing facts about science, space, psychology, and hidden history' }}
+          NICHE: ${{ vars.NICHE || 'Clever, brain-teasing riddles and lateral thinking puzzles with suspenseful reveals' }}
           CUSTOM_TOPIC: ${{ github.event.inputs.topic || '' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-AndrewMultilingualNeural' }}

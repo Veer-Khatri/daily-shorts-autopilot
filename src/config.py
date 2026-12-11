@@ -85,7 +85,13 @@ def load_config(config_path: Path | None = None) -> AppConfig:
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
         pexels_api_key=os.getenv("PEXELS_API_KEY", "").strip(),
         pixabay_api_key=os.getenv("PIXABAY_API_KEY", "").strip(),
-        niche=os.getenv("NICHE", content_cfg.get("default_niche", "Mind-blowing science facts")).strip(),
+        niche=os.getenv(
+            "NICHE",
+            content_cfg.get(
+                "default_niche",
+                "Clever, brain-teasing riddles and lateral thinking puzzles with suspenseful reveals",
+            ),
+        ).strip(),
         custom_topic=os.getenv("CUSTOM_TOPIC", "").strip(),
         tts_voice=os.getenv("TTS_VOICE", content_cfg.get("voice", "en-US-AndrewMultilingualNeural")).strip(),
         tts_rate=os.getenv("TTS_RATE", content_cfg.get("voice_rate", "+5%")).strip(),

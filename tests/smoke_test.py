@@ -56,7 +56,7 @@ def main() -> None:
         Scene(
             narration="Did you know octopuses actually have three hearts?",
             pexels_query="octopus ocean",
-            visual_theme="ocean",
+            visual_theme="ink_parchment",
             primary_icon="octopus",
             secondary_icons=["water", "fish", "sparkles"],
             motion_style="float",
