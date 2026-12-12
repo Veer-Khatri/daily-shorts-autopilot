@@ -14,8 +14,8 @@ video:
 
 captions:
   words_per_chunk: 3
-  font_name: "DejaVu Sans"
-  font_size: 74
+  font_name: "Montserrat ExtraBold"
+  font_size: 76
   primary_color: "&H00FFFFFF"     # Crisp white (ASS BGR)
   highlight_color: "&H0000D7FF"   # Gold/Yellow active word (ASS BGR)
   outline_color: "&H00000000"     # Black outline
@@ -26,6 +26,7 @@ captions:
 content:
   default_niche: "Clever, brain-teasing riddles and lateral thinking puzzles with suspenseful reveals"
   language: "English"
+  gemini_tts_voice: "Charon"
   voice: "en-US-AndrewMultilingualNeural"
   voice_rate: "+5%"
 

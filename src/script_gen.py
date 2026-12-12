@@ -313,7 +313,7 @@ STRICT CONTENT SAFETY POLICY (MANDATORY):
 - NEVER include nudity, sexual or suggestive content, vulgarity, profanity, slurs, or graphic violence/gore.
 
 Production Requirements:
-1. Total spoken word count across all scenes must be 85 to 115 words (around 35 to 48 seconds when spoken).
+1. Total spoken word count across all scenes must be 70 to 95 words (around 28 to 38 seconds when spoken — tight, high-completion pacing).
 2. Break the script into {min_scenes} to {max_scenes} scenes.
 3. Scene 1 MUST immediately open with an intriguing, scroll-stopping curiosity hook (no "Hello guys", no "In today's video", no meta-intros).
 4. Every scene narration must be crisp, vivid, accurate, and easy to follow with spoken captions (avoid obscure acronyms or raw symbols like % — write "percent").

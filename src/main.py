@@ -103,13 +103,15 @@ def run_pipeline(
         if plugin_ctx.notes:
             logger.info("Plugin notes: %s", "; ".join(plugin_ctx.notes))
 
-        # 2. Synthesize neural voiceover + word timings
+        # 2. Synthesize expressive neural voiceover + exact word timings
         voiceover_path = run_temp / "voiceover.mp3"
         tts_result = synthesize_voiceover(
             scenes=script.scenes,
             output_audio=voiceover_path,
-            voice=cfg.tts_voice,
+            voice=cfg.gemini_tts_voice,
             rate=cfg.tts_rate,
+            gemini_api_key=cfg.gemini_api_key,
+            edge_fallback_voice=cfg.tts_voice,
         )
         logger.info(
             "Voiceover ready: %.2fs (%d words, %d scenes)",

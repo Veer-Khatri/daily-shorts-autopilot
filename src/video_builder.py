@@ -76,6 +76,12 @@ def _finalize_video(
     total_duration = scene_timings[-1].end
     music_track = ensure_background_music(music_dir, temp_dir) if enable_sound_designer else _pick_music_track(music_dir)
     ass_escaped = _escape_ffmpeg_filter_path(subtitles_ass)
+    fonts_dir = music_dir.parent / "fonts"
+    if fonts_dir.exists():
+        fonts_escaped = _escape_ffmpeg_filter_path(fonts_dir)
+        ass_filter = f"ass='{ass_escaped}':fontsdir='{fonts_escaped}'"
+    else:
+        ass_filter = f"ass='{ass_escaped}'"
     voice_fx = "highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=50,dynaudnorm=f=150:g=15"
 
     cmd_final = [ffmpeg, "-y", "-i", str(visual_track), "-i", str(voiceover_path)]
@@ -84,7 +90,7 @@ def _finalize_video(
         cmd_final.extend(["-stream_loop", "-1", "-i", str(music_track)])
         fade_start = max(0.0, total_duration - 1.5)
         filter_complex = (
-            f"[0:v]ass='{ass_escaped}'[vout];"
+            f"[0:v]{ass_filter}[vout];"
             f"[1:a]{voice_fx}[voice];"
             f"[2:a]volume={music_vol_db}dB,afade=t=out:st={fade_start:.2f}:d=1.5[bgm];"
             "[voice][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]"
@@ -92,7 +98,7 @@ def _finalize_video(
         map_audio = "[aout]"
     else:
         filter_complex = (
-            f"[0:v]ass='{ass_escaped}'[vout];"
+            f"[0:v]{ass_filter}[vout];"
             f"[1:a]{voice_fx}[aout]"
         )
         map_audio = "[aout]"

@@ -17,8 +17,8 @@ Fully automated daily short-video generator & publisher for **YouTube Shorts** a
    - **Storyboard 2D** (`storyboard_2d.py`): Directs custom 2D vector characters, props, themes, motion styles, and callout badges for every scene.
    - **SEO Optimizer** (`seo_optimizer.py`): Generates topic-specific YouTube discovery tags and engagement CTAs.
    - **Sound Designer** (`sound_designer.py`): Auto-fetches free CC0/public-domain ambient instrumental background music (when `assets/music/` is empty) and applies studio voice EQ/compression.
-4. **Neural Voiceover + Word Timings** (`src/tts.py`): Uses **`edge-tts`** (free Microsoft neural voices, no API key needed) and extracts exact word-level timestamps.
-5. **HD B-Roll Video Engine** (`src/media.py`): Default `visual_mode: "stock_broll"` prioritizes full-HD **Pixabay** (and optional **Pexels**) video clips across all fallback queries before using NASA/Internet Archive/Wikimedia clips (`visual_mode: "2d_animation"` remains available in `config.yaml`).
+4. **Expressive Human Voiceover + Word Timings** (`src/tts.py`): Uses **Gemini 3.8 Flash TTS** (`gemini-3.8-flash-tts`) + **Gemini 3.5 Transcribe** (`gemini-3.5-transcribe`) for natural storytelling voiceover and exact word-level timestamps on the Free Tier (with automatic `edge-tts` fallback).
+5. **HD B-Roll Video Engine** (`src/media.py`) & **Montserrat Captions** (`assets/fonts/`): Default `visual_mode: "stock_broll"` prioritizes full-HD **Pixabay** clips with selectable style presets (`broll_style`: `realistic`, `anime`, `ghibli`, `ink_wash`, `noir`, `cyberpunk`, `vintage`) and bold `Montserrat ExtraBold` captions.
 6. **Animated Captions & Editing** (`src/captions.py`, `src/video_builder.py`): Generates Hormozi-style active-word gold highlighted `.ass` subtitles and assembles a `1080x1920` 30fps H.264 `.mp4` using **FFmpeg** (plus optional royalty-free music from `assets/music/`).
 7. **Auto-Publishing**:
    - **YouTube Shorts** (`src/publishers/youtube.py`): YouTube Data API v3.

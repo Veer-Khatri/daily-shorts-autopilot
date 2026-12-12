@@ -28,6 +28,7 @@ class AppConfig:
     niche: str
     custom_topic: str
     broll_style: str
+    gemini_tts_voice: str
     tts_voice: str
     tts_rate: str
 
@@ -96,6 +97,7 @@ def load_config(config_path: Path | None = None) -> AppConfig:
         ).strip(),
         custom_topic=os.getenv("CUSTOM_TOPIC", "").strip(),
         broll_style=(os.getenv("BROLL_STYLE", "") or str(video_cfg.get("broll_style", "realistic"))).strip() or "realistic",
+        gemini_tts_voice=(os.getenv("GEMINI_TTS_VOICE", "") or str(content_cfg.get("gemini_tts_voice", "Charon"))).strip() or "Charon",
         tts_voice=os.getenv("TTS_VOICE", content_cfg.get("voice", "en-US-AndrewMultilingualNeural")).strip(),
         tts_rate=os.getenv("TTS_RATE", content_cfg.get("voice_rate", "+5%")).strip(),
         enable_youtube=_as_bool(os.getenv("ENABLE_YOUTUBE"), False),

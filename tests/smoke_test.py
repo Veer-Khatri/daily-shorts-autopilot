@@ -104,12 +104,19 @@ def main() -> None:
         print(f"Topic queue, safety filter, style presets & 8-plugin suite OK (trends={len(trends)})")
 
         audio_path = tmp / "voice.mp3"
-        tts_res = synthesize_voiceover(scenes, audio_path, voice=cfg.tts_voice, rate=cfg.tts_rate)
+        tts_res = synthesize_voiceover(
+            scenes,
+            audio_path,
+            voice=cfg.gemini_tts_voice,
+            rate=cfg.tts_rate,
+            gemini_api_key=cfg.gemini_api_key,
+            edge_fallback_voice=cfg.tts_voice,
+        )
         print(
-            f"TTS OK: duration={tts_res.total_duration:.2f}s, "
+            f"TTS OK ({tts_res.audio_path.name}): duration={tts_res.total_duration:.2f}s, "
             f"words={len(tts_res.words)}, scenes={len(tts_res.scene_timings)}"
         )
-        assert audio_path.stat().st_size > 1000
+        assert tts_res.audio_path.stat().st_size > 1000
         assert len(tts_res.words) >= 15
 
         ass_path = tmp / "captions.ass"
@@ -127,7 +134,7 @@ def main() -> None:
         build_short_video(
             clip_paths=clips,
             scene_timings=tts_res.scene_timings,
-            voiceover_path=audio_path,
+            voiceover_path=tts_res.audio_path,
             subtitles_ass=ass_path,
             output_mp4=out_mp4,
             temp_dir=tmp / "build",
