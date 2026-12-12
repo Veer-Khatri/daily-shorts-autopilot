@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">
+  <defs>
+    <linearGradient id="cosmos" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#050714"/>
+      <stop offset="55%" stop-color="#15193B"/>
+      <stop offset="100%" stop-color="#060918"/>
+    </linearGradient>
+    <radialGradient id="nebula" cx="50%" cy="42%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#cosmos)"/>
+  <circle cx="540" cy="700" r="460" fill="url(#nebula)"/>
+  <circle cx="540" cy="700" r="290" fill="none" stroke="#38BDF8" stroke-opacity="0.25" stroke-width="4" stroke-dasharray="14 18"/>
+  <circle cx="540" cy="700" r="390" fill="none" stroke="#A855F7" stroke-opacity="0.2" stroke-width="3"/>
+</svg>

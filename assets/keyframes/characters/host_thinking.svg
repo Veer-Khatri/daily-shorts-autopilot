@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720">
+  <defs>
+    <radialGradient id="skin" cx="45%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#FFE0C2"/>
+      <stop offset="100%" stop-color="#E8B084"/>
+    </radialGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2D3748"/>
+      <stop offset="100%" stop-color="#1A202C"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2B2320"/>
+      <stop offset="100%" stop-color="#141110"/>
+    </linearGradient>
+  </defs>
+  <path d="M135 690 C140 530 185 470 300 470 C415 470 460 530 465 690 Z" fill="url(#coat)" stroke="#111827" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M250 472 L300 565 L350 472 Z" fill="#F8FAFC" stroke="#111827" stroke-width="6"/>
+  <path d="M292 505 L308 505 L314 590 L300 610 L286 590 Z" fill="#DC2626" stroke="#111827" stroke-width="5"/>
+  <path d="M238 474 L205 565 L265 585 L292 505 Z" fill="#374151" stroke="#111827" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M362 474 L395 565 L335 585 L308 505 Z" fill="#374151" stroke="#111827" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="268" y="405" width="64" height="75" rx="22" fill="#E3A87C" stroke="#111827" stroke-width="7"/>
+  <ellipse cx="174" cy="298" rx="22" ry="30" fill="#E8B084" stroke="#111827" stroke-width="7"/>
+  <ellipse cx="426" cy="298" rx="22" ry="30" fill="#E8B084" stroke="#111827" stroke-width="7"/>
+  <rect x="180" y="138" width="240" height="282" rx="112" fill="url(#skin)" stroke="#111827" stroke-width="8"/>
+  <path d="M168 258 C162 150 230 92 312 96 C400 100 442 162 432 252 C412 205 385 178 345 182 C295 188 262 168 232 192 C202 214 182 232 168 258 Z" fill="url(#hair)" stroke="#111827" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Thinking Eyes looking up-right -->
+  <ellipse cx="245" cy="285" rx="24" ry="22" fill="#FFFFFF" stroke="#111827" stroke-width="6"/>
+  <ellipse cx="355" cy="285" rx="24" ry="22" fill="#FFFFFF" stroke="#111827" stroke-width="6"/>
+  <circle cx="253" cy="278" r="11" fill="#1F2937"/>
+  <circle cx="363" cy="278" r="11" fill="#1F2937"/>
+  <circle cx="257" cy="273" r="4" fill="#FFFFFF"/>
+  <circle cx="367" cy="273" r="4" fill="#FFFFFF"/>
+  <!-- Furrowed Brows -->
+  <path d="M214 246 Q246 238 276 248" fill="none" stroke="#141110" stroke-width="11" stroke-linecap="round"/>
+  <path d="M326 248 Q356 234 386 242" fill="none" stroke="#141110" stroke-width="11" stroke-linecap="round"/>
+  <path d="M298 296 Q312 318 292 328" fill="none" stroke="#C6865A" stroke-width="6" stroke-linecap="round"/>
+  <!-- Straight thoughtful mouth -->
+  <path d="M276 368 Q304 364 328 368" fill="none" stroke="#111827" stroke-width="7" stroke-linecap="round"/>
+  <!-- Hand rubbing chin -->
+  <path d="M210 580 Q245 485 272 418" fill="none" stroke="#2D3748" stroke-width="44" stroke-linecap="round"/>
+  <path d="M210 580 Q245 485 272 418" fill="none" stroke="#111827" stroke-width="8" stroke-linecap="round"/>
+  <ellipse cx="282" cy="404" rx="34" ry="26" fill="url(#skin)" stroke="#111827" stroke-width="7"/>
+  <!-- Floating Vector Question Mark -->
+  <path d="M448 118 C448 92 496 92 496 118 C496 136 472 140 472 158" fill="none" stroke="#111827" stroke-width="22" stroke-linecap="round"/>
+  <path d="M448 118 C448 92 496 92 496 118 C496 136 472 140 472 158" fill="none" stroke="#FBBF24" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="472" cy="182" r="10" fill="#FBBF24" stroke="#111827" stroke-width="5"/>
+</svg>

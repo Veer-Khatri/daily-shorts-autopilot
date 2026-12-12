@@ -43,17 +43,28 @@ def run_script_plugins(
         "retention_pacer",
         "broll_enhancer",
         "storyboard_2d",
+        "keyframe_director",
         "seo_optimizer",
     ]
+
+    mode_plugin_map = {
+        "broll_enhancer": "stock_broll",
+        "storyboard_2d": "2d_animation",
+        "keyframe_director": "keyframes",
+    }
 
     for name in default_order:
         plugin_cls = plugin_registry.get(name)
         if not plugin_cls:
             continue
-        p_cfg = plugins_cfg.get(name, {})
-        if isinstance(p_cfg, dict) and p_cfg.get("enabled", True) is False:
-            logger.info("Plugin '%s' is disabled in config.yaml.", name)
-            continue
+        if name in mode_plugin_map:
+            if ctx.cfg.visual_mode != mode_plugin_map[name]:
+                continue
+        else:
+            p_cfg = plugins_cfg.get(name, {})
+            if isinstance(p_cfg, dict) and p_cfg.get("enabled", True) is False:
+                logger.info("Plugin '%s' is disabled in config.yaml.", name)
+                continue
         try:
             plugin = plugin_cls()
             logger.info("Running plugin: %s", name)

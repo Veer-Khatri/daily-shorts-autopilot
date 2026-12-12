@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">
+  <defs>
+    <linearGradient id="twilight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E142B"/>
+      <stop offset="55%" stop-color="#4A2545"/>
+      <stop offset="100%" stop-color="#1A1021"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#twilight)"/>
+  <circle cx="540" cy="700" r="380" fill="url(#sun)"/>
+  <!-- Stone Columns -->
+  <rect x="110" y="360" width="90" height="840" fill="#2B1D36" stroke="#4D3561" stroke-width="6"/>
+  <rect x="880" y="360" width="90" height="840" fill="#2B1D36" stroke="#4D3561" stroke-width="6"/>
+  <rect x="75" y="320" width="930" height="58" rx="6" fill="#372547"/>
+  <!-- Stone Floor -->
+  <rect x="0" y="1180" width="1080" height="740" fill="#170E1F"/>
+</svg>

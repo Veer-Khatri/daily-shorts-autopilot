@@ -14,7 +14,7 @@ on:
         default: ""
         type: string
       style:
-        description: "2. B-roll style (type any: realistic, anime, ghibli, ink_wash, noir, cyberpunk, vintage)"
+        description: "2. Visual mode/style (keyframes, stock_broll, anime, ghibli, ink_wash, noir, cyberpunk, vintage)"
         required: false
         default: ""
         type: string
@@ -65,6 +65,7 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           NICHE: ${{ vars.NICHE || 'Clever, brain-teasing riddles and lateral thinking puzzles with suspenseful reveals' }}
           CUSTOM_TOPIC: ${{ github.event.inputs.topic || '' }}
+          VISUAL_MODE: ${{ vars.VISUAL_MODE || 'keyframes' }}
           BROLL_STYLE: ${{ vars.BROLL_STYLE || 'realistic' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-AndrewMultilingualNeural' }}
@@ -80,7 +81,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -n "${{ github.event.inputs.style }}" ]; then
-            export BROLL_STYLE="${{ github.event.inputs.style }}"
+            STYLE_VAL="$(echo "${{ github.event.inputs.style }}" | tr '[:upper:]' '[:lower:]')"
+            if [ "$STYLE_VAL" = "keyframes" ] || [ "$STYLE_VAL" = "2d_animation" ] || [ "$STYLE_VAL" = "stock_broll" ]; then
+              export VISUAL_MODE="$STYLE_VAL"
+            else
+              export VISUAL_MODE="stock_broll"
+              export BROLL_STYLE="${{ github.event.inputs.style }}"
+            fi
           fi
           if [ "${{ github.event.inputs.no_publish }}" = "true" ]; then
             python -u -m src.main --no-publish

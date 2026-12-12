@@ -28,7 +28,7 @@ from src.script_gen import (
     record_topic,
 )
 from src.tts import synthesize_voiceover
-from src.video_builder import build_2d_animated_video, build_short_video
+from src.video_builder import build_2d_animated_video, build_keyframe_video, build_short_video
 
 logging.basicConfig(
     level=logging.INFO,
@@ -130,11 +130,25 @@ def run_pipeline(
             caption_cfg=caption_cfg,
         )
 
-        # 4. Assemble final 9:16 MP4 (2D vector animation mode by default, or stock_broll)
+        # 4. Assemble final 9:16 MP4 (keyframes mode by default, or 2d_animation / stock_broll)
         output_mp4 = cfg.output_dir / f"short_{run_id}.mp4"
-        visual_mode = str(video_cfg.get("visual_mode", "2d_animation")).strip().lower()
+        visual_mode = cfg.visual_mode
         enable_sd = bool(plugins_cfg.get("sound_designer", {}).get("enabled", True))
-        if visual_mode == "2d_animation":
+        if visual_mode == "keyframes":
+            logger.info("Compositing character & background keyframes...")
+            build_keyframe_video(
+                scenes=script.scenes,
+                scene_timings=tts_result.scene_timings,
+                voiceover_path=tts_result.audio_path,
+                subtitles_ass=ass_path,
+                output_mp4=output_mp4,
+                temp_dir=run_temp,
+                music_dir=cfg.music_dir,
+                project_root=cfg.project_root,
+                video_cfg=video_cfg,
+                enable_sound_designer=enable_sd,
+            )
+        elif visual_mode == "2d_animation":
             logger.info("Rendering 2D vector animation background...")
             build_2d_animated_video(
                 scenes=script.scenes,

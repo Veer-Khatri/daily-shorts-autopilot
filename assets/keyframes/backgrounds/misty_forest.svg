@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#071923"/>
+      <stop offset="55%" stop-color="#113946"/>
+      <stop offset="100%" stop-color="#081C24"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E2E8F0" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#E2E8F0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#sky)"/>
+  <circle cx="540" cy="460" r="320" fill="url(#moon)"/>
+  <circle cx="540" cy="460" r="115" fill="#F8FAFC"/>
+  <!-- Pine Trees Silhouettes -->
+  <g fill="#0A252E">
+    <polygon points="120,1240 20,1240 70,680"/>
+    <polygon points="290,1240 160,1240 225,580"/>
+    <polygon points="940,1240 800,1240 870,620"/>
+    <polygon points="1070,1240 940,1240 1005,720"/>
+  </g>
+  <path d="M0 1160 Q320 1080 620 1150 T1080 1130 L1080 1920 L0 1920 Z" fill="#06141B"/>
+</svg>

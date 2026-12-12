@@ -1,0 +1,16 @@
+{
+  "description": "Visual Keyframe Bible referenced by KeyframeDirectorPlugin for consistent characters and environments across videos. Drop custom .png/.jpg/.svg files into characters/ or backgrounds/ anytime.",
+  "characters": {
+    "host_curious": "Narrator raising one eyebrow with magnifying/question curiosity pose (use for opening hooks & mystery intros)",
+    "host_thinking": "Narrator rubbing chin in deep thought with subtle aura (use for riddle clues & thinking pauses)",
+    "host_shocked": "Narrator wide-eyed surprised reaction (use for plot twists & surprising facts)",
+    "host_aha": "Narrator smiling confidently pointing upward with lightbulb/reveal energy (use for final answers & reveals)"
+  },
+  "backgrounds": {
+    "midnight_study": "Candlelit dark detective study with bookshelves, warm amber lamp glow, and moody shadows",
+    "mansion_hall": "Atmospheric grand midnight hallway with arched doorway, moonlight rays, and glowing lantern",
+    "misty_forest": "Moody pine forest bathed in silver moonlight and drifting low mist",
+    "ancient_ruins": "Weathered stone temple arches under twilight sky with glowing dust motes",
+    "cosmic_void": "Deep indigo starfield with soft nebula clouds and subtle glowing horizon"
+  }
+}

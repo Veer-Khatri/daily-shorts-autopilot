@@ -15,10 +15,11 @@ Fully automated daily short-video generator & publisher for **YouTube Shorts** a
    - **Retention Pacer** (`retention_pacer.py`): Splits long scenes into crisp ~3s visual cuts.
    - **B-Roll Enhancer** (`broll_enhancer.py`): Converts abstract scene concepts into vivid photographic/cinematic search queries.
    - **Storyboard 2D** (`storyboard_2d.py`): Directs custom 2D vector characters, props, themes, motion styles, and callout badges for every scene.
+   - **Keyframe Director** (`keyframe_director.py`): Maps every scene to recurring character poses (`assets/keyframes/characters/`) and atmospheric background plates (`assets/keyframes/backgrounds/`).
    - **SEO Optimizer** (`seo_optimizer.py`): Generates topic-specific YouTube discovery tags and engagement CTAs.
    - **Sound Designer** (`sound_designer.py`): Auto-fetches free CC0/public-domain ambient instrumental background music (when `assets/music/` is empty) and applies studio voice EQ/compression.
 4. **Expressive Human Voiceover + Word Timings** (`src/tts.py`): Uses **Gemini 3.8 Flash TTS** (`gemini-3.8-flash-tts`) + **Gemini 3.5 Transcribe** (`gemini-3.5-transcribe`) for natural storytelling voiceover and exact word-level timestamps on the Free Tier (with automatic `edge-tts` fallback).
-5. **HD B-Roll Video Engine** (`src/media.py`) & **Montserrat Captions** (`assets/fonts/`): Default `visual_mode: "stock_broll"` prioritizes full-HD **Pixabay** clips with selectable style presets (`broll_style`: `realistic`, `anime`, `ghibli`, `ink_wash`, `noir`, `cyberpunk`, `vintage`) and bold `Montserrat ExtraBold` captions.
+5. **Reusable Keyframe Compositor & Style Engine** (`src/keyframe_compositor.py`, `src/media.py`): Default `visual_mode: "keyframes"` composites consistent character poses + background keyframes (`assets/keyframes/`, where you can drop custom PNGs made in Gemini Pro/Blender anytime) with camera motion and `Montserrat ExtraBold` captions. Or switch to `stock_broll` (`realistic`, `anime`, `ghibli`, `ink_wash`, `noir`, `cyberpunk`, `vintage`) or `2d_animation`.
 6. **Animated Captions & Editing** (`src/captions.py`, `src/video_builder.py`): Generates Hormozi-style active-word gold highlighted `.ass` subtitles and assembles a `1080x1920` 30fps H.264 `.mp4` using **FFmpeg** (plus optional royalty-free music from `assets/music/`).
 7. **Auto-Publishing**:
    - **YouTube Shorts** (`src/publishers/youtube.py`): YouTube Data API v3.

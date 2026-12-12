@@ -71,6 +71,14 @@ class Scene(BaseModel):
         default="",
         description="Optional custom transparent-background 2D vector SVG illustration (viewBox='0 0 900 900').",
     )
+    character_keyframe: str = Field(
+        default="host_curious",
+        description="Character keyframe ID from assets/keyframes/characters/.",
+    )
+    background_keyframe: str = Field(
+        default="midnight_study",
+        description="Background keyframe ID from assets/keyframes/backgrounds/.",
+    )
 
 
 class VideoScript(BaseModel):

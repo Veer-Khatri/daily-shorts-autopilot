@@ -4,6 +4,7 @@ from src.plugins.base import PluginContext, ShortPlugin, run_script_plugins
 from src.plugins.broll_enhancer import BRollEnhancerPlugin
 from src.plugins.fact_checker import FactCheckerPlugin
 from src.plugins.hook_optimizer import HookOptimizerPlugin
+from src.plugins.keyframe_director import KeyframeDirectorPlugin
 from src.plugins.retention_pacer import RetentionPacerPlugin
 from src.plugins.seo_optimizer import SEOOptimizerPlugin
 from src.plugins.sound_designer import ensure_background_music
@@ -16,6 +17,7 @@ BUILTIN_PLUGINS = {
     "retention_pacer": RetentionPacerPlugin,
     "broll_enhancer": BRollEnhancerPlugin,
     "storyboard_2d": Storyboard2DPlugin,
+    "keyframe_director": KeyframeDirectorPlugin,
     "seo_optimizer": SEOOptimizerPlugin,
 }
 
@@ -29,6 +31,7 @@ __all__ = [
     "RetentionPacerPlugin",
     "BRollEnhancerPlugin",
     "Storyboard2DPlugin",
+    "KeyframeDirectorPlugin",
     "SEOOptimizerPlugin",
     "fetch_trending_topics",
     "ensure_background_music",
