@@ -57,7 +57,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/pA2vTEnT-5I"
       },
-      "views": 360
+      "views": 361
     },
     {
       "topic_key": "why monkeys dont walk on 2 legs",
@@ -102,7 +102,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/cd6G0yT42bA"
       },
-      "views": 0
+      "views": 13
     },
     {
       "topic_key": "hotel elevator heavy man riddle",
@@ -110,6 +110,15 @@
       "date_utc": "2026-12-14",
       "published": {
         "youtube": "https://youtube.com/shorts/zEhD29yKkaU"
+      },
+      "views": 73
+    },
+    {
+      "topic_key": "the burning rope riddle",
+      "title": "The Burning Rope Riddle #Shorts",
+      "date_utc": "2026-12-15",
+      "published": {
+        "youtube": "https://youtube.com/shorts/999xqHHvbSs"
       },
       "views": 0
     }
