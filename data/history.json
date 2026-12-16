@@ -111,7 +111,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/zEhD29yKkaU"
       },
-      "views": 73
+      "views": 78
     },
     {
       "topic_key": "the burning rope riddle",
@@ -119,6 +119,15 @@
       "date_utc": "2026-12-15",
       "published": {
         "youtube": "https://youtube.com/shorts/999xqHHvbSs"
+      },
+      "views": 30
+    },
+    {
+      "topic_key": "the three lightbulbs puzzle",
+      "title": "Can You Solve The Lightbulb Riddle? #Shorts",
+      "date_utc": "2026-12-16",
+      "published": {
+        "youtube": "https://youtube.com/shorts/L8YjL0J3vGs"
       },
       "views": 0
     }
