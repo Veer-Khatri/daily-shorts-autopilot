@@ -66,7 +66,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/IZ8x0P5m6Lo"
       },
-      "views": 804
+      "views": 808
     },
     {
       "topic_key": "ancient roman coin date riddle",
@@ -120,7 +120,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/999xqHHvbSs"
       },
-      "views": 30
+      "views": 203
     },
     {
       "topic_key": "the three lightbulbs puzzle",
@@ -128,6 +128,15 @@
       "date_utc": "2026-12-16",
       "published": {
         "youtube": "https://youtube.com/shorts/L8YjL0J3vGs"
+      },
+      "views": 0
+    },
+    {
+      "topic_key": "library book date riddle",
+      "title": "Can You Solve The Library Riddle? #Shorts",
+      "date_utc": "2026-12-17",
+      "published": {
+        "youtube": "https://youtube.com/shorts/2DWSIeI6FnQ"
       },
       "views": 0
     }
