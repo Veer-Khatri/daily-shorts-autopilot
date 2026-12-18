@@ -13,7 +13,8 @@ from src.animator_2d import render_2d_animation_track
 from src.keyframe_compositor import render_keyframe_video
 from src.plugins.sound_designer import ensure_background_music
 from src.script_gen import Scene
-from src.tts import SceneTiming
+from src.tts import SceneTiming, WordTiming
+from src.word_roll import render_word_roll_video
 
 logger = logging.getLogger(__name__)
 
@@ -163,49 +164,6 @@ def build_2d_animated_video(
         scene_timings=scene_timings,
         output_visual_mp4=visual_track,
         ffmpeg_exe=ffmpeg,
-        width=width,
-        height=height,
-        fps=fps,
-    )
-    return _finalize_video(
-        visual_track=visual_track,
-        scene_timings=scene_timings,
-        voiceover_path=voiceover_path,
-        subtitles_ass=subtitles_ass,
-        output_mp4=output_mp4,
-        temp_dir=temp_dir,
-        music_dir=music_dir,
-        video_cfg=video_cfg,
-        enable_sound_designer=enable_sound_designer,
-    )
-
-
-def build_keyframe_video(
-    scenes: list[Scene],
-    scene_timings: list[SceneTiming],
-    voiceover_path: Path,
-    subtitles_ass: Path,
-    output_mp4: Path,
-    temp_dir: Path,
-    music_dir: Path,
-    project_root: Path,
-    video_cfg: dict[str, Any] | None = None,
-    enable_sound_designer: bool = True,
-) -> Path:
-    """Composite reusable character & background keyframes, mix audio/BGM, burn captions, output MP4."""
-    cfg = video_cfg or {}
-    width = int(cfg.get("width", 1080))
-    height = int(cfg.get("height", 1920))
-    fps = int(cfg.get("fps", 30))
-
-    ffmpeg = resolve_ffmpeg()
-    visual_track = temp_dir / "visual_keyframes.mp4"
-    render_keyframe_video(
-        scenes=scenes,
-        scene_timings=scene_timings,
-        output_visual_mp4=visual_track,
-        ffmpeg_exe=ffmpeg,
-        project_root=project_root,
         width=width,
         height=height,
         fps=fps,
@@ -416,6 +374,58 @@ def build_keyframe_video(
         output_visual_mp4=visual_track,
         ffmpeg_exe=ffmpeg,
         project_root=project_root,
+        width=width,
+        height=height,
+        fps=fps,
+    )
+    return _finalize_video(
+        visual_track=visual_track,
+        scene_timings=scene_timings,
+        voiceover_path=voiceover_path,
+        subtitles_ass=subtitles_ass,
+        output_mp4=output_mp4,
+        temp_dir=temp_dir,
+        music_dir=music_dir,
+        video_cfg=video_cfg,
+        enable_sound_designer=enable_sound_designer,
+    )
+
+
+def build_word_roll_video(
+    scenes: list[Scene],
+    scene_timings: list[SceneTiming],
+    words: list[WordTiming],
+    voiceover_path: Path,
+    subtitles_ass: Path,
+    output_mp4: Path,
+    temp_dir: Path,
+    music_dir: Path,
+    project_root: Path,
+    gemini_api_key: str = "",
+    gemini_model: str = "gemini-3.5-flash-lite",
+    pixabay_api_key: str = "",
+    video_cfg: dict[str, Any] | None = None,
+    enable_sound_designer: bool = True,
+) -> Path:
+    """Create a 2D visual image per main spoken word, stitch into a kinetic 9:16 roll, and finalize MP4."""
+    cfg = video_cfg or {}
+    width = int(cfg.get("width", 1080))
+    height = int(cfg.get("height", 1920))
+    fps = int(cfg.get("fps", 30))
+
+    ffmpeg = resolve_ffmpeg()
+    visual_track = temp_dir / "visual_word_roll.mp4"
+    render_word_roll_video(
+        scenes=scenes,
+        scene_timings=scene_timings,
+        words=words,
+        output_visual_mp4=visual_track,
+        ffmpeg_exe=ffmpeg,
+        project_root=project_root,
+        temp_dir=temp_dir,
+        api_key=gemini_api_key,
+        preferred_model=gemini_model,
+        pixabay_api_key=pixabay_api_key,
         width=width,
         height=height,
         fps=fps,

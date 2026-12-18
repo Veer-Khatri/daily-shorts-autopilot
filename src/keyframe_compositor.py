@@ -87,6 +87,70 @@ def _spring_scale(t: float, duration: float = 0.35) -> float:
     return 1.0 - math.exp(-7.0 * p) * math.cos(6.5 * p) * 0.25
 
 
+def crop_camera_motion(
+    bg_plate: Image.Image,
+    motion: str,
+    progress: float,
+    width: int,
+    height: int,
+    pad: int,
+) -> Image.Image:
+    """Return a width x height camera-moved RGB crop from an oversized background plate."""
+    p = min(1.0, max(0.0, progress))
+    m = (motion or "push_in").lower()
+    if m == "pan_left":
+        cx0 = int(round((1.0 - p) * pad))
+        cy0 = pad // 2
+        return bg_plate.crop((cx0, cy0, cx0 + width, cy0 + height))
+    if m == "pan_right":
+        cx0 = int(round(p * pad))
+        cy0 = pad // 2
+        return bg_plate.crop((cx0, cy0, cx0 + width, cy0 + height))
+    if m == "pull_out":
+        inset = int(round((1.0 - p) * (pad // 2)))
+        return bg_plate.crop((inset, inset, bg_plate.width - inset, bg_plate.height - inset)).resize(
+            (width, height), Image.Resampling.BILINEAR
+        )
+    inset = int(round(p * (pad // 2)))
+    return bg_plate.crop((inset, inset, bg_plate.width - inset, bg_plate.height - inset)).resize(
+        (width, height), Image.Resampling.BILINEAR
+    )
+
+
+def draw_shorts_chrome(
+    draw: ImageDraw.ImageDraw,
+    width: int,
+    t: float,
+    total_duration: float,
+    badge: str = "",
+    badge_font: ImageFont.FreeTypeFont | ImageFont.ImageFont | None = None,
+    badge_alpha_p: float = 1.0,
+) -> None:
+    """Draw the caption backdrop band, optional callout badge pill, and top progress bar."""
+    draw.rounded_rectangle((48, 1385, width - 48, 1585), radius=34, fill=(8, 10, 18, 150))
+
+    if badge and badge_font is not None:
+        b_alpha = int(255 * min(1.0, max(0.0, badge_alpha_p)))
+        tw = int(draw.textlength(badge, font=badge_font))
+        pw = max(220, tw + 70)
+        px0 = (width - pw) // 2
+        py0 = 185 - int(14 * (1.0 - min(1.0, max(0.0, badge_alpha_p))))
+        draw.rounded_rectangle(
+            (px0, py0, px0 + pw, py0 + 74),
+            radius=37,
+            fill=(15, 23, 42, int(b_alpha * 0.85)),
+            outline=(250, 204, 21, b_alpha),
+            width=4,
+        )
+        draw.text((width // 2, py0 + 37), badge, font=badge_font, fill=(255, 255, 255, b_alpha), anchor="mm")
+
+    prog = min(1.0, max(0.0, t / max(0.1, total_duration)))
+    draw.rounded_rectangle((48, 42, width - 48, 54), radius=6, fill=(255, 255, 255, 50))
+    fill_x = 48 + int((width - 96) * prog)
+    if fill_x > 54:
+        draw.rounded_rectangle((48, 42, fill_x, 54), radius=6, fill=(250, 204, 21, 240))
+
+
 def render_keyframe_video(
     scenes: list[Scene],
     scene_timings: list[SceneTiming],
@@ -178,27 +242,7 @@ def render_keyframe_video(
             scene_p = min(1.0, local_t / max(0.5, timing.duration))
 
             bg_plate = bg_cache[scene.background_keyframe or "midnight_study"]
-            motion = (scene.motion_style or "push_in").lower()
-
-            # Smooth camera pan/zoom crop from oversized background plate
-            if motion == "pan_left":
-                cx0 = int(round((1.0 - scene_p) * pad))
-                cy0 = pad // 2
-                canvas = bg_plate.crop((cx0, cy0, cx0 + width, cy0 + height))
-            elif motion == "pan_right":
-                cx0 = int(round(scene_p * pad))
-                cy0 = pad // 2
-                canvas = bg_plate.crop((cx0, cy0, cx0 + width, cy0 + height))
-            elif motion == "pull_out":
-                inset = int(round((1.0 - scene_p) * (pad // 2)))
-                canvas = bg_plate.crop((inset, inset, bg_plate.width - inset, bg_plate.height - inset)).resize(
-                    (width, height), Image.Resampling.BILINEAR
-                )
-            else:  # push_in
-                inset = int(round(scene_p * (pad // 2)))
-                canvas = bg_plate.crop((inset, inset, bg_plate.width - inset, bg_plate.height - inset)).resize(
-                    (width, height), Image.Resampling.BILINEAR
-                )
+            canvas = crop_camera_motion(bg_plate, scene.motion_style or "push_in", scene_p, width, height, pad)
 
             draw = ImageDraw.Draw(canvas, "RGBA")
 
@@ -226,32 +270,15 @@ def render_keyframe_video(
             cy = int(round(810 - ch / 2 + bob_y))
             canvas.paste(c_resized, (cx, cy), c_resized)
 
-            # Subtle dark gradient band behind bottom caption safe zone
-            draw.rounded_rectangle((48, 1385, width - 48, 1585), radius=34, fill=(8, 10, 18, 150))
-
-            # Callout badge pill near top
-            badge = (scene.callout_badge or "").strip()
-            if badge:
-                b_alpha = int(255 * min(1.0, local_t / 0.22))
-                tw = int(draw.textlength(badge, font=badge_font))
-                pw = max(220, tw + 70)
-                px0 = (width - pw) // 2
-                py0 = 185 - int(14 * (1.0 - min(1.0, local_t / 0.22)))
-                draw.rounded_rectangle(
-                    (px0, py0, px0 + pw, py0 + 74),
-                    radius=37,
-                    fill=(15, 23, 42, int(b_alpha * 0.85)),
-                    outline=(250, 204, 21, b_alpha),
-                    width=4,
-                )
-                draw.text((width // 2, py0 + 37), badge, font=badge_font, fill=(255, 255, 255, b_alpha), anchor="mm")
-
-            # Top retention progress bar
-            prog = min(1.0, max(0.0, t / max(0.1, total_duration)))
-            draw.rounded_rectangle((48, 42, width - 48, 54), radius=6, fill=(255, 255, 255, 50))
-            fill_x = 48 + int((width - 96) * prog)
-            if fill_x > 54:
-                draw.rounded_rectangle((48, 42, fill_x, 54), radius=6, fill=(250, 204, 21, 240))
+            draw_shorts_chrome(
+                draw,
+                width=width,
+                t=t,
+                total_duration=total_duration,
+                badge=(scene.callout_badge or "").strip(),
+                badge_font=badge_font,
+                badge_alpha_p=local_t / 0.22,
+            )
 
             proc.stdin.write(canvas.tobytes())
 

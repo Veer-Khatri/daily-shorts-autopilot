@@ -1,7 +1,7 @@
 # Daily Shorts Autopilot Configuration
 
 video:
-  visual_mode: "keyframes"      # "keyframes" (character+background bible), "stock_broll", or "2d_animation"
+  visual_mode: "word_roll"      # "word_roll" (2D image per main word), "keyframes", "stock_broll", or "2d_animation"
   broll_style: "realistic"      # Used when visual_mode is "stock_broll"
   visual_style: "ink_wash"      # Used when visual_mode is "2d_animation"
   width: 1080

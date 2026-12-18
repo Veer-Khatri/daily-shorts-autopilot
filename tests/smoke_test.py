@@ -28,7 +28,14 @@ from src.script_gen import (
     pop_next_queued_topic,
 )
 from src.tts import synthesize_voiceover
-from src.video_builder import build_2d_animated_video, build_keyframe_video, build_short_video, build_style_filter, resolve_ffmpeg
+from src.video_builder import (
+    build_2d_animated_video,
+    build_keyframe_video,
+    build_short_video,
+    build_style_filter,
+    build_word_roll_video,
+    resolve_ffmpeg,
+)
 
 
 def _make_synthetic_clip(ffmpeg: str, dest: Path, color: str, duration: float = 4.0) -> None:
@@ -137,6 +144,32 @@ def main() -> None:
         generate_ass_subtitles(tts_res.words, ass_path, caption_cfg=cfg.raw.get("captions", {}))
         assert ass_path.exists() and "Dialogue:" in ass_path.read_text(encoding="utf-8")
         print("ASS captions OK")
+
+        assert wf_data.get("jobs", {}).get("generate-and-post")
+        out_wr_mp4 = tmp / "final_word_roll.mp4"
+        wr_temp = tmp / "wr_build"
+        build_word_roll_video(
+            scenes=scenes,
+            scene_timings=tts_res.scene_timings,
+            words=tts_res.words,
+            voiceover_path=tts_res.audio_path,
+            subtitles_ass=ass_path,
+            output_mp4=out_wr_mp4,
+            temp_dir=wr_temp,
+            music_dir=cfg.music_dir,
+            project_root=cfg.project_root,
+            gemini_api_key="",
+            video_cfg=cfg.raw.get("video", {}),
+        )
+        wr_frames = list((wr_temp / "word_roll_frames").glob("beat_*.png"))
+        assert len(wr_frames) >= 4, f"Expected >=4 word roll beat images, got {len(wr_frames)}"
+        wr_kb = out_wr_mp4.stat().st_size / 1024
+        print(f"Final Word Roll MP4 built OK: {out_wr_mp4.name} ({wr_kb:.1f} KB, beats={len(wr_frames)})")
+        assert wr_kb > 20
+        probe_wr = subprocess.run([ffmpeg, "-i", str(out_wr_mp4)], capture_output=True, text=True)
+        info_wr = probe_wr.stderr
+        assert "1080x1920" in info_wr and "Audio: aac" in info_wr
+        print("Word Roll stream verification OK (1080x1920 H.264 + AAC)")
 
         out_kf_mp4 = tmp / "final_keyframe.mp4"
         build_keyframe_video(

@@ -48,9 +48,9 @@ def run_script_plugins(
     ]
 
     mode_plugin_map = {
-        "broll_enhancer": "stock_broll",
-        "storyboard_2d": "2d_animation",
-        "keyframe_director": "keyframes",
+        "broll_enhancer": {"stock_broll"},
+        "storyboard_2d": {"2d_animation"},
+        "keyframe_director": {"keyframes", "word_roll"},
     }
 
     for name in default_order:
@@ -58,7 +58,7 @@ def run_script_plugins(
         if not plugin_cls:
             continue
         if name in mode_plugin_map:
-            if ctx.cfg.visual_mode != mode_plugin_map[name]:
+            if ctx.cfg.visual_mode not in mode_plugin_map[name]:
                 continue
         else:
             p_cfg = plugins_cfg.get(name, {})
