@@ -129,7 +129,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/L8YjL0J3vGs"
       },
-      "views": 417
+      "views": 423
     },
     {
       "topic_key": "library book date riddle",
@@ -138,7 +138,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/2DWSIeI6FnQ"
       },
-      "views": 758
+      "views": 769
     },
     {
       "topic_key": "poison wine riddle mystery",
@@ -165,7 +165,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/EC2lCSaOACY"
       },
-      "views": 28
+      "views": 36
     },
     {
       "topic_key": "locked_safe_bank_manager_riddle",
@@ -173,6 +173,15 @@
       "date_utc": "2026-12-20",
       "published": {
         "youtube": "https://youtube.com/shorts/VLk-EHbZc8s"
+      },
+      "views": 0
+    },
+    {
+      "topic_key": "the locked room riddle",
+      "title": "Escape the Three Prison Doors #Shorts",
+      "date_utc": "2026-12-21",
+      "published": {
+        "youtube": "https://youtube.com/shorts/TTmrVh2jtlU"
       },
       "views": 0
     }
