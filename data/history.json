@@ -174,7 +174,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/VLk-EHbZc8s"
       },
-      "views": 2
+      "views": 23
     },
     {
       "topic_key": "the locked room riddle",
@@ -183,7 +183,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/TTmrVh2jtlU"
       },
-      "views": 26
+      "views": 57
     },
     {
       "topic_key": "the burning candles mystery",
@@ -191,6 +191,15 @@
       "date_utc": "2026-12-22",
       "published": {
         "youtube": "https://youtube.com/shorts/pjdDJehaoNw"
+      },
+      "views": 0
+    },
+    {
+      "topic_key": "poisonous_drink_inn_riddle",
+      "title": "The Poisoned Tavern Riddle #Shorts",
+      "date_utc": "2026-12-23",
+      "published": {
+        "youtube": "https://youtube.com/shorts/AFHUeRt0pyI"
       },
       "views": 0
     }
