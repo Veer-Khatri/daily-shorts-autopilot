@@ -183,7 +183,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/TTmrVh2jtlU"
       },
-      "views": 57
+      "views": 60
     },
     {
       "topic_key": "the burning candles mystery",
@@ -192,7 +192,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/pjdDJehaoNw"
       },
-      "views": 0
+      "views": 23
     },
     {
       "topic_key": "poisonous_drink_inn_riddle",
@@ -200,6 +200,15 @@
       "date_utc": "2026-12-23",
       "published": {
         "youtube": "https://youtube.com/shorts/AFHUeRt0pyI"
+      },
+      "views": 4
+    },
+    {
+      "topic_key": "the locked diamond vault riddle",
+      "title": "Crack The Diamond Vault Riddle #Shorts",
+      "date_utc": "2026-12-24",
+      "published": {
+        "youtube": "https://youtube.com/shorts/hb7i1s394TA"
       },
       "views": 0
     }
