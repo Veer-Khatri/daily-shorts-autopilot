@@ -192,7 +192,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/pjdDJehaoNw"
       },
-      "views": 23
+      "views": 42
     },
     {
       "topic_key": "poisonous_drink_inn_riddle",
@@ -201,7 +201,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/AFHUeRt0pyI"
       },
-      "views": 4
+      "views": 6
     },
     {
       "topic_key": "the locked diamond vault riddle",
@@ -209,6 +209,15 @@
       "date_utc": "2026-12-24",
       "published": {
         "youtube": "https://youtube.com/shorts/hb7i1s394TA"
+      },
+      "views": 0
+    },
+    {
+      "topic_key": "poisoned tea riddle mystery",
+      "title": "Who Poisoned The Iced Tea? #Shorts",
+      "date_utc": "2026-12-25",
+      "published": {
+        "youtube": "https://youtube.com/shorts/hoec9_GwM88"
       },
       "views": 0
     }
