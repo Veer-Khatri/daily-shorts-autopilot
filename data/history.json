@@ -156,7 +156,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/xAyjULOsnOo"
       },
-      "views": 0
+      "views": 200
     },
     {
       "topic_key": "sea depth pressure riddle",
@@ -192,7 +192,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/pjdDJehaoNw"
       },
-      "views": 42
+      "views": 44
     },
     {
       "topic_key": "poisonous_drink_inn_riddle",
@@ -201,7 +201,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/AFHUeRt0pyI"
       },
-      "views": 6
+      "views": 8
     },
     {
       "topic_key": "the locked diamond vault riddle",
@@ -210,7 +210,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/hb7i1s394TA"
       },
-      "views": 0
+      "views": 104
     },
     {
       "topic_key": "poisoned tea riddle mystery",
@@ -218,6 +218,15 @@
       "date_utc": "2026-12-25",
       "published": {
         "youtube": "https://youtube.com/shorts/hoec9_GwM88"
+      },
+      "views": 59
+    },
+    {
+      "topic_key": "the_museum_heist_riddle",
+      "title": "Can You Solve The Sealed Room Heist? #Shorts",
+      "date_utc": "2026-12-26",
+      "published": {
+        "youtube": "https://youtube.com/shorts/asbf2nWqrdY"
       },
       "views": 0
     }
