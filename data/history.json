@@ -156,7 +156,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/xAyjULOsnOo"
       },
-      "views": 200
+      "views": 174
     },
     {
       "topic_key": "sea depth pressure riddle",
@@ -210,7 +210,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/hb7i1s394TA"
       },
-      "views": 104
+      "views": 112
     },
     {
       "topic_key": "poisoned tea riddle mystery",
@@ -219,7 +219,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/hoec9_GwM88"
       },
-      "views": 59
+      "views": 64
     },
     {
       "topic_key": "the_museum_heist_riddle",
@@ -227,6 +227,15 @@
       "date_utc": "2026-12-26",
       "published": {
         "youtube": "https://youtube.com/shorts/asbf2nWqrdY"
+      },
+      "views": 0
+    },
+    {
+      "topic_key": "thief_in_the_gallery_riddle",
+      "title": "Can You Catch The Art Thief? #Shorts",
+      "date_utc": "2026-12-27",
+      "published": {
+        "youtube": "https://youtube.com/shorts/hzYL72yscOw"
       },
       "views": 0
     }
