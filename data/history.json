@@ -120,7 +120,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/999xqHHvbSs"
       },
-      "views": 203
+      "views": 204
     },
     {
       "topic_key": "the three lightbulbs puzzle",
@@ -156,7 +156,7 @@
       "published": {
         "youtube": "https://youtube.com/shorts/xAyjULOsnOo"
       },
-      "views": 174
+      "views": 175
     },
     {
       "topic_key": "sea depth pressure riddle",
@@ -236,6 +236,15 @@
       "date_utc": "2026-12-27",
       "published": {
         "youtube": "https://youtube.com/shorts/hzYL72yscOw"
+      },
+      "views": 0
+    },
+    {
+      "topic_key": "the midnight clock puzzle",
+      "title": "Can You Solve The Midnight Clock Riddle? #Shorts",
+      "date_utc": "2026-12-28",
+      "published": {
+        "youtube": "https://youtube.com/shorts/-ujnjAo1IA4"
       },
       "views": 0
     }
